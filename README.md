@@ -8,6 +8,9 @@ what Bedrock can actually do, draws you a 16×16 texture you can repaint by hand
 lets you tune the numbers, and exports a working `.mcaddon` file — all in the
 browser, with no build step and no server.
 
+**[Open Addonaut →](https://jarretmorton.github.io/Addonaut/)** It runs in your browser,
+with your own free Gemini API key (see below).
+
 The honest part is the compatibility check. Bedrock add-ons can't do most of
 what people imagine, so instead of quietly generating something broken,
 Addonaut tells you up front which parts of your idea it can build and which it
