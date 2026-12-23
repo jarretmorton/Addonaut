@@ -270,12 +270,13 @@ const S = {
   /* Why the texture is a placeholder, when it is one. Empty means the AI drew
      what you are looking at. */
   artError: "",
+  handle: "bl",          // which corner of a tool's picture the hand holds; see HANDLES
   fileLink: null,
   preview: 0
 };
 
 /* Version — single source of truth, shown in the header. Bump on release. */
-const APP_VERSION = "0.7.0";
+const APP_VERSION = "0.7.1";
 
 /* Where the model picker starts before Google's own list arrives — and where
    it stays if that list never does (no key yet, offline, refused). Discovery
@@ -407,7 +408,7 @@ function snapshot(){
     desc: S.desc, kindHint: S.kindHint, model_id: activeModel(),
     spec: S.spec, props: S.props, decided: S.decided,
     palette: S.palette.slice(), frames: S.frames.map(f=>f.slice()),
-    animate: S.animate, tpf: S.tpf
+    animate: S.animate, tpf: S.tpf, handle: S.handle
   };
 }
 
@@ -436,7 +437,7 @@ function restoreEntry(e){
     spec:e.spec, props:Object.assign({}, DEFAULT_PROPS[e.spec&&e.spec.kind]||{}, e.props||{}),
     decided:Object.assign({},e.decided||{}),
     palette:(e.palette||[]).slice(), frames:(e.frames||[]).map(f=>f.slice()),
-    animate:!!e.animate, tpf:e.tpf||10,
+    animate:!!e.animate, tpf:e.tpf||10, handle:HANDLES[e.handle]?e.handle:"bl",
     frameIdx:0, brush:0, erasing:false, showEditor:false, saved:"", confirmDelete:null,
     artError:"", fileLink:null, preview:0
   });
@@ -556,18 +557,23 @@ const uuid=()=> (crypto.randomUUID ? crypto.randomUUID()
    icon used to be and the only thing that changes in your hand is that it is
    now solid. The render controller is vanilla's too, which is what gives an
    enchanted one its glint for free. */
-function heldFiles(F, id, frame, png, thickness){
+function heldFiles(F, id, frame, png, thickness, handle){
   const boxes = voxelBoxes(frame, thickness);
   if(!boxes.length) return [];          // nothing painted — leave the flat icon be
+  /* The hand is at the model's origin. A tool says which corner its handle is
+     in, so its grip goes there; a ranged weapon passes none and stays centred. */
+  const place = handle ? gripPlacer(frame, handle)
+                       : b=>({x:b.x-8, y:8-b.y-b.h, w:b.w, h:b.h});
   const cubes = boxes.map(b=>{
     /* The face you look at gets the rectangle it was merged from. The extruded
        sides are one flat colour whatever you do, so a single texel of it is
        all they need — and one texel can't bleed into its neighbour. */
     const flat={uv:[b.x,b.y],uv_size:[b.w,b.h]};
     const edge={uv:[b.x,b.y],uv_size:[1,1]};
+    const at=place(b);
     return {
-      origin:[b.x-8, 8-b.y-b.h, -b.d/2],
-      size:[b.w,b.h,b.d],
+      origin:[at.x, at.y, -b.d/2],
+      size:[at.w,at.h,b.d],
       uv:{north:flat,south:flat,east:edge,west:edge,up:edge,down:edge}
     };
   });
@@ -694,7 +700,7 @@ function buildAddon(o){
     })});
     /* A tool is a weapon you swing, so it is worth a real model. Food and plain
        items are not held up and looked at, and they stay flat sprites. */
-    if(o.kind==="tool") files.push(...heldFiles(F, id, o.frames[0], png, P.thickness));
+    if(o.kind==="tool") files.push(...heldFiles(F, id, o.frames[0], png, P.thickness, o.handle||"bl"));
     lang.push(`item.${id}.name=${o.name}`);
   }
 
@@ -1039,7 +1045,7 @@ Reply with ONLY this JSON, no markdown fence:
 {"palette":["#rrggbb", 4 to 10 colours],"pixels":["................", exactly 16 strings of exactly 16 characters]}
 
 Each character is a lowercase hex digit 0-f indexing into palette, or "." for transparent.
-A block or mob texture must be fully opaque with no ".": a block should tile seamlessly, and a mob wears the texture on all six sides of a cube, so a "." there is a hole straight through it. An item, tool, food or ranged texture uses "." for the background around the shape; draw a ranged weapon side-on with its barrel pointing right. A tool or ranged texture is extruded into a solid 3D model from exactly this silhouette, and the width of the barrel's last column sets the size of the round it fires, so keep the shape connected and deliberate — a stray pixel becomes a chip floating beside the weapon. Use at least 3 shades for depth, never a flat single-colour fill. Match Minecraft's chunky high-contrast pixel style.`;
+A block or mob texture must be fully opaque with no ".": a block should tile seamlessly, and a mob wears the texture on all six sides of a cube, so a "." there is a hole straight through it. An item, tool, food or ranged texture uses "." for the background around the shape; draw a ranged weapon side-on with its barrel pointing right. Draw a tool or melee weapon diagonally, with its handle (hilt, grip) in the bottom-left corner and its blade tip or head in the top-right corner: the player holds it by the bottom-left end. A tool or ranged texture is extruded into a solid 3D model from exactly this silhouette, and the width of the barrel's last column sets the size of the round it fires, so keep the shape connected and deliberate — a stray pixel becomes a chip floating beside the weapon. Use at least 3 shades for depth, never a flat single-colour fill. Match Minecraft's chunky high-contrast pixel style.`;
 
 /* ============================================================
    6. TEXTURE HELPERS
@@ -1154,6 +1160,46 @@ function voxelBoxes(frame, thickness){
     boxes.push({x,y,w,h,d,ch});
   }
   return boxes;
+}
+
+/* Which corner of the picture a tool's handle is in. The art prompt asks for
+   bottom-left, the way Minecraft draws its own swords; the paint step has a
+   picker for a drawing that came out some other way. dx/dy point from the
+   middle of the picture toward the handle, y counting down. */
+const HANDLES = {
+  tl:{dx:-1,dy:-1,label:"↖ Top left"},    tr:{dx:1,dy:-1,label:"↗ Top right"},
+  bl:{dx:-1,dy:1, label:"↙ Bottom left"}, br:{dx:1,dy:1, label:"↘ Bottom right"}
+};
+
+/* Where the hand closes, in texture pixels: the middle of the few painted
+   pixels nearest the handle's corner. Eight diagonal steps is about the last
+   third of a full-size sword. */
+function gripOf(frame, handle){
+  const c=HANDLES[handle]||HANDLES.bl, px=[];
+  (frame||[]).forEach((row,y)=>{
+    for(let x=0;x<16;x++) if((row[x]||".")!==".") px.push({x,y,t:x*c.dx+y*c.dy});
+  });
+  if(!px.length) return {x:8,y:8};
+  const end=px.reduce((m,p)=>Math.max(m,p.t),-Infinity);
+  const near=px.filter(p=>p.t>=end-8);
+  const mid=k=>Math.round(near.reduce((a,p)=>a+p[k]+.5,0)/near.length*2)/2;
+  return {x:mid("x"), y:mid("y")};
+}
+
+/* Moves a tool's boxes so the grip is at the origin, and turns the picture in
+   quarter turns so the handle always ends up top-right of the blade. That is
+   the end the wield pose puts in the hand: with the usual bottom-left handle
+   left unturned, you held a sword by its tip. A box is one flat colour, so
+   turning it needs no change to its texture coordinates. */
+function gripPlacer(frame, handle){
+  const g=gripOf(frame, handle);
+  const turn={ tr:(x,y)=>[x,y], bl:(x,y)=>[-x,-y], tl:(x,y)=>[y,-x], br:(x,y)=>[-y,x] };
+  const f=turn[handle]||turn.bl;
+  return b=>{
+    const p=f(b.x-g.x, g.y-b.y-b.h), q=f(b.x+b.w-g.x, g.y-b.y);
+    return {x:Math.min(p[0],q[0]), y:Math.min(p[1],q[1]),
+            w:Math.abs(p[0]-q[0]), h:Math.abs(p[1]-q[1])};
+  };
 }
 
 /* The muzzle is the rightmost painted column — the art prompt asks for a barrel
@@ -1368,6 +1414,11 @@ function weaponScene(){
     z0:-b.d/2,     z1:b.d/2,
     color:S.palette[parseInt(b.ch,16)]||"#ff00ff"
   }));
+  if(out.length && S.spec && S.spec.kind==="tool"){
+    /* A stand-in for the hand, wrapped round the grip. */
+    const g=gripOf(frame, S.handle), d=Math.max(...out.map(b=>b.z1))+1;
+    out.push({x0:g.x-10,x1:g.x-6,y0:6-g.y,y1:10-g.y,z0:-d,z1:d,color:"#c68e6f"});
+  }
   if(out.length && S.spec && S.spec.kind==="ranged"){
     const m=muzzleOf(frame), r=shotSize(frame, !!S.props.explodes)/2;
     const cy=8-(m.top+m.bottom+1)/2;
@@ -1527,10 +1578,10 @@ async function drawTexture(spec){
     const pal = Array.isArray(art.palette)&&art.palette.length ? art.palette.slice(0,16) : S.palette;
     let px = Array.isArray(art.pixels) ? art.pixels.slice(0,16).map(r=>String(r).slice(0,16).padEnd(16,".")) : [];
     while(px.length<16) px.push(".".repeat(16));
-    S.palette = pal; S.frames=[px]; S.artError="";
+    S.palette = pal; S.frames=[px]; S.artError=""; S.handle="bl";
     return true;
   }catch(e){
-    S.frames=[fallbackFrame()];
+    S.frames=[fallbackFrame()]; S.handle="bl";
     S.artError = e.message || "The drawing step failed.";
     return false;
   }
@@ -1591,7 +1642,7 @@ function currentBlob(){
   return buildAddon({
     kind:S.spec.kind, name:S.spec.name, identifier:S.spec.identifier,
     description:S.spec.verdict||S.desc, props:S.props,
-    frames:S.frames, palette:S.palette,
+    frames:S.frames, palette:S.palette, handle:S.handle,
     animate: S.animate && S.frames.length>1 && S.spec.kind==="block",
     ticksPerFrame:S.tpf
   });
@@ -1888,14 +1939,24 @@ function render(){
        imagine it from a side profile. It reads the canvas live: paint a pixel
        and it turns up in the solid straight away. */
     const solid = sp.kind==="tool" || sp.kind==="ranged";
+    let handlePick=null;
+    if(sp.kind==="tool"){
+      const sel=el("select",{id:"handlePick"},
+        Object.entries(HANDLES).map(([k,h])=>el("option",{value:k},h.label)));
+      sel.value=S.handle;
+      sel.addEventListener("change",()=>{ S.handle=sel.value; touch(); });
+      handlePick=el("label",{class:"sm dim",style:"display:block;margin-bottom:16px"},
+        "Where is the handle in your picture?", sel);
+    }
     const right=el("div",{style:"flex:1 1 240px;min-width:240px"},
       solid ? el("div",{style:"margin-bottom:16px"},
         view3d(weaponScene),
         el("p",{class:"sm dim",style:"margin:8px 0 0"},
           sp.kind==="ranged"
             ? "This is the shape that goes in the pack — solid, not a one-pixel sheet. Drag to turn it. The round it fires floats at the muzzle, drawn to the same scale."
-            : "This is the shape that goes in the pack — solid, not a one-pixel sheet. Drag to turn it.")
+            : "This is the shape that goes in the pack — solid, not a one-pixel sheet. Drag to turn it. The skin-coloured block is your hand.")
       ) : null,
+      handlePick,
       el("p",{class:"sm dim"},"Colours — tap a swatch to use it, tap again to change it"),
       swatches, tools
     );
