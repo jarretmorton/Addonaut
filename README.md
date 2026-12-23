@@ -90,6 +90,12 @@ vanilla resource pack, so the weapon lands where the flat icon used to and the
 only thing that changes in your hand is that it is now solid. An empty texture
 writes no attachable at all and keeps the flat icon — there is nothing to extrude.
 
+**A tool is held by its handle.** The AI is asked to draw the handle in the
+bottom-left corner, the way Minecraft draws its own swords, and the model is
+turned and moved so that end sits in your hand. The 3D view marks the spot with
+a skin-coloured block. If the handle is in a different corner of your picture,
+pick that corner under **Where is the handle in your picture?** and save again.
+
 Only tools and ranged weapons get this. Food and plain items aren't held up and
 looked at, and blocks and mobs were already cubes.
 
