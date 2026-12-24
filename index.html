@@ -655,6 +655,59 @@ function heldFiles(F, id, frame, png, thickness, handle){
   ];
 }
 
+/* Potion effects a melee hit can leave behind: Bedrock id -> what the player
+   sees. Every id exists in 1.20.60, the oldest version the packs claim. */
+const EFFECTS = {
+  poison:"Poison", fatal_poison:"Fatal poison", wither:"Wither",
+  slowness:"Slowness", weakness:"Weakness", mining_fatigue:"Mining fatigue",
+  blindness:"Blindness", darkness:"Darkness", nausea:"Nausea", hunger:"Hunger",
+  levitation:"Levitation", slow_falling:"Slow falling",
+  instant_damage:"Instant damage", instant_health:"Instant health",
+  regeneration:"Regeneration", speed:"Speed", jump_boost:"Jump boost",
+  strength:"Strength", haste:"Haste", resistance:"Resistance",
+  fire_resistance:"Fire resistance", water_breathing:"Water breathing",
+  invisibility:"Invisibility", night_vision:"Night vision", absorption:"Absorption"
+};
+const isInstant = key => key==="instant_damage" || key==="instant_health";
+
+/* The effect arrives as a string the AI wrote, so "minecraft:Mining Fatigue"
+   has to land on mining_fatigue, and anything unknown on none. */
+function effectKey(v){
+  const k=String(v||"").trim().toLowerCase().replace(/^minecraft:/,"").replace(/[\s-]+/g,"_");
+  return Object.hasOwn(EFFECTS,k) ? k : "none";
+}
+
+/* Item JSON has no on-hit effect, so this is the one thing a pack needs a
+   script for. It uses only the stable API, so no experiment has to be switched
+   on. entityHurt rather than entityHitEntity: a swing that a shield or a no-PvP
+   world stopped shouldn't poison anyone. The cause check keeps out arrows, and
+   stops instant damage (cause: magic) from setting itself off again. */
+function hitEffectScript(id, P){
+  const effect=effectKey(P.effect);
+  if(effect==="none") return null;
+  const level=Math.max(1,Math.min(5,Math.round(num(P.effectLevel,1))));
+  const secs=Math.max(1,Math.min(60,num(P.effectSeconds,5)));
+  return `import { world } from "@minecraft/server";
+
+const WEAPON = ${JSON.stringify(id)};
+const EFFECT = ${JSON.stringify(effect)};
+const TICKS = ${isInstant(effect) ? 1 : Math.round(secs*20)};
+const AMPLIFIER = ${level-1};
+
+world.afterEvents.entityHurt.subscribe(({ hurtEntity, damageSource }) => {
+  if (damageSource.cause !== "entityAttack") return;
+  try {
+    const held = damageSource.damagingEntity
+      ?.getComponent("minecraft:equippable")?.getEquipment("Mainhand");
+    if (held?.typeId !== WEAPON) return;
+    hurtEntity.addEffect(EFFECT, TICKS, { amplifier: AMPLIFIER });
+  } catch {
+    // The hit killed the target, or it is something that can't have effects.
+  }
+});
+`;
+}
+
 function buildAddon(o){
   const id=`custom:${o.identifier}`, F=o.identifier, files=[];
   const bp=uuid(), bpm=uuid(), rp=uuid(), rpm=uuid();
@@ -667,7 +720,15 @@ function buildAddon(o){
     modules:[{type,uuid:m,version:[1,0,0]}],
     dependencies:[{uuid:dep,version:[1,0,0]}]
   });
-  files.push({name:`${F}_BP/manifest.json`,data:J(man(`${o.name} (Behavior)`,bp,bpm,"data",rp))});
+  const bpMan=man(`${o.name} (Behavior)`,bp,bpm,"data",rp);
+  const script=o.kind==="tool" ? hitEffectScript(id,o.props) : null;
+  if(script){
+    /* 1.8.0 is the stable API that shipped with 1.20.60 — see man() above. */
+    bpMan.modules.push({type:"script",language:"javascript",uuid:uuid(),version:[1,0,0],entry:"scripts/main.js"});
+    bpMan.dependencies.push({module_name:"@minecraft/server",version:"1.8.0"});
+    files.push({name:`${F}_BP/scripts/main.js`,data:TE.encode(script)});
+  }
+  files.push({name:`${F}_BP/manifest.json`,data:J(bpMan)});
   files.push({name:`${F}_RP/manifest.json`,data:J(man(`${o.name} (Resources)`,rp,rpm,"resources",bp))});
 
   const P=o.props;
@@ -1044,9 +1105,9 @@ async function explain(res){
 }
 
 const SPEC_PROMPT = (desc, hint) => `You plan Minecraft Bedrock Edition add-ons for a generator that builds exactly six things:
-block (a full solid cube, one texture on all sides), item (plain inventory item), food (edible item), tool (melee weapon/tool with durability and damage, held as a solid 3D shape), ranged (a weapon that fires a projectile — a gun, bow or blaster, also held as a solid 3D shape; the pack also gets a matching ammo item and the flying round itself), mob (a one-block cube creature wearing its texture on all six sides, passive or hostile).
+block (a full solid cube, one texture on all sides), item (plain inventory item), food (edible item), tool (melee weapon/tool with durability and damage, held as a solid 3D shape, which can also give whatever it hits ONE potion effect), ranged (a weapon that fires a projectile — a gun, bow or blaster, also held as a solid 3D shape; the pack also gets a matching ammo item and the flying round itself), mob (a one-block cube creature wearing its texture on all six sides, passive or hostile).
 
-It CANNOT do: hand-sculpted 3D models (a tool or ranged weapon is extruded into a solid from its own 16x16 texture, and blocks and mobs are cubes), crafting recipes, GUIs, structures, dimensions, scripting, ore generation, armour, custom sounds, magazines or reloading, or anything Java-only.
+It CANNOT do: hand-sculpted 3D models (a tool or ranged weapon is extruded into a solid from its own 16x16 texture, and blocks and mobs are cubes), crafting recipes, GUIs, structures, dimensions, custom scripting, ore generation, armour, custom sounds, magazines or reloading, or anything Java-only.
 
 Player's request: "${desc}"
 ${hint && hint!=="auto" ? `They chose the kind: ${hint}` : "Pick the best kind yourself."}
@@ -1067,11 +1128,13 @@ props keys by kind:
 block -> hardness, resistance, luminance (0-15), friction (0-1)
 item -> stackSize
 food -> nutrition (1-20), saturation (0-2), useDuration, canAlwaysEat (bool)
-tool -> durability, damage, enchantability, thickness (1-8, how many pixels deep the held 3D shape is: 2 for a blade, 5 for a club)
+tool -> durability, damage, enchantability, thickness (1-8, how many pixels deep the held 3D shape is: 2 for a blade, 5 for a club), effect (the potion effect a hit gives the target: "none" or one of ${Object.keys(EFFECTS).join(", ")}), effectLevel (1-5), effectSeconds (1-60, how long it lasts)
 ranged -> damage (what one hit takes off), fireRate (0.05-3, seconds between shots), power (0.5-8, how fast the round flies), accuracy (0-1, 1 is no scatter at all), drop (0-0.2, how far the round falls over distance), durability (shots before it breaks), explodes (bool), thickness (1-8, how many pixels deep the held 3D shape is: 3 for a pistol, 6 for a cannon)
 mob -> health, speed (0.1-0.6), scale (0.2-3, where 1 is one block), hostile (bool), attackDamage
 
 Each option's patch may only set keys from that kind's list. Set compatible:false only if nothing buildable can be salvaged.
+
+For "tool", set effect to "none" unless the request implies one (venomous -> poison, freezing -> slowness, withering -> wither). The effect always lands on the target: list effects on the wielder, any effect beyond the first, and potion effects on any other kind under "unsupported".
 
 For "ranged", the verdict must mention that the ammo is a separate item, since there are no recipes to craft it with. A fast, flat, accurate weapon is a gun; a slow one with drop and a slow fire rate is a bow.`;
 
@@ -1583,7 +1646,7 @@ const KINDS = [
   ["block","A block","Something you place and mine"],
   ["item","An item","Sits in your inventory"],
   ["food","Food","Something you can eat"],
-  ["tool","A tool or melee weapon","Swung by hand — durability and damage"],
+  ["tool","A tool or melee weapon","Swung by hand — damage, durability, potion effects"],
   ["ranged","A ranged weapon","Fires a projectile — a gun or a bow"],
   ["mob","A creature","Cube-shaped, walks around"],
   ["auto","Not sure yet","Let the AI decide from your idea"]
@@ -1767,7 +1830,9 @@ const META = {
   health:["Health","half-hearts",1,100,1],
   speed:["Walk speed","",.05,.6,.01],
   scale:["Size","×",.2,3,.1],
-  attackDamage:["Attack damage","",0,20,1]
+  attackDamage:["Attack damage","",0,20,1],
+  effectLevel:["Effect strength","level",1,5,1],
+  effectSeconds:["Effect lasts","seconds",1,60,1]
 };
 const BOOLS = {
   canAlwaysEat:"Edible even when full",
@@ -1786,7 +1851,7 @@ const DEFAULT_PROPS = {
   block:{hardness:1.5,resistance:3,luminance:0,friction:.6},
   item:{stackSize:64},
   food:{nutrition:4,saturation:.6,useDuration:1.6,canAlwaysEat:false},
-  tool:{durability:250,damage:6,enchantability:10,thickness:3},
+  tool:{durability:250,damage:6,enchantability:10,thickness:3,effect:"none",effectLevel:1,effectSeconds:5},
   ranged:{damage:6,fireRate:.25,power:3,accuracy:.9,drop:.02,durability:250,explodes:false,thickness:3},
   mob:{health:10,speed:.25,scale:1,hostile:false,attackDamage:3}
 };
@@ -2083,8 +2148,26 @@ function render(){
         tune.append(list);
       }
       const sliders=el("div",{style:"padding-top:16px;border-top:2px solid var(--line)"});
+      /* Strength and duration mean nothing without an effect, and an instant
+         one has no duration, so those sliders come and go with the picker. */
+      const effectRows={};
+      const syncEffectRows=()=>{
+        const key=effectKey(S.props.effect);
+        effectRows.effectLevel?.classList.toggle("hide", key==="none");
+        effectRows.effectSeconds?.classList.toggle("hide", key==="none"||isInstant(key));
+      };
       Object.keys(S.props).forEach(k=>{
         const val=S.props[k];
+        if(k==="effect" && sp.kind==="tool"){
+          const pick=el("select",{id:"effectPick"},
+            el("option",{value:"none"},"None"),
+            Object.entries(EFFECTS).map(([key,label])=>el("option",{value:key},label)));
+          pick.value=effectKey(val);
+          pick.addEventListener("change",()=>{ S.props.effect=pick.value; syncEffectRows(); touch(); });
+          sliders.append(el("div",{style:"margin-bottom:16px"},
+            el("label",{for:"effectPick",style:"display:block;margin-bottom:4px"},"Potion effect on whatever it hits"), pick));
+          return;
+        }
         if(typeof val==="boolean"){
           const cb=el("input",{type:"checkbox"}); cb.checked=val;
           cb.addEventListener("change",e=>{ S.props[k]=e.target.checked; touch(); });
@@ -2102,9 +2185,12 @@ function render(){
           if(unit) out.append(el("span",{class:"dim"}," "+unit));
           touch();
         });
-        sliders.append(el("div",{style:"margin-bottom:16px"},
-          el("div",{class:"between"}, el("span",{},label), out), sl));
+        const row=el("div",{style:"margin-bottom:16px"},
+          el("div",{class:"between"}, el("span",{},label), out), sl);
+        if(k==="effectLevel"||k==="effectSeconds") effectRows[k]=row;
+        sliders.append(row);
       });
+      syncEffectRows();
       tune.append(sliders);
     }
     app.append(panel("5","Tune the behaviour", tune));
