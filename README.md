@@ -85,9 +85,11 @@ itself, that you can drag to spin. It reads the canvas live, so a pixel you pain
 a colour you swap and the thickness slider all show up in the solid straight away.
 It holds still if the system asks for reduced motion.
 
-The in-hand pose is vanilla's, lifted from the bow's own wield animation in the
-vanilla resource pack, so the weapon lands where the flat icon used to and the
-only thing that changes in your hand is that it is now solid. An empty texture
+A ranged weapon's in-hand pose comes from the bow's own wield animation in the
+vanilla resource pack. **A tool is held and swung like a vanilla sword.** The game
+only adds the turn of the wrist to its own swords, so a custom one would slide
+across the screen pointing straight up; the exported animation puts that turn
+back, fitted to the vanilla swing. An empty texture
 writes no attachable at all and keeps the flat icon — there is nothing to extrude.
 
 **A tool is held by its handle.** The AI is asked to draw the handle in the
