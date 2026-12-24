@@ -42,7 +42,7 @@ just the texture, leaving the plan and your sliders alone.
 | **Block** | A full solid cube, one texture on every side | mining time, blast resistance, light emission (0–15), friction |
 | **Item** | A plain inventory item | stack size |
 | **Food** | An edible item | hunger restored, saturation, time to eat, edible when full |
-| **Tool** | A melee weapon/tool with durability, held as a solid 3D shape | durability, attack damage, enchantability, thickness |
+| **Tool** | A melee weapon/tool with durability, held as a solid 3D shape | durability, attack damage, enchantability, thickness, potion effect on hit (with strength and duration) |
 | **Ranged** | A weapon that fires a projectile — held as a solid 3D shape, plus the ammo item it feeds on and the round that flies | damage, time between shots, how fast it flies, accuracy, bullet drop, durability, explodes on impact, thickness |
 | **Mob** | A one-block cube creature wearing your texture on all six sides, passive or hostile, with a spawn egg | health, walk speed, size, hostile, attack damage |
 
@@ -99,6 +99,19 @@ pick that corner under **Where is the handle in your picture?** and save again.
 Only tools and ranged weapons get this. Food and plain items aren't held up and
 looked at, and blocks and mobs were already cubes.
 
+## Melee weapons can carry a potion effect
+
+A tool can give whatever it hits one potion effect — poison, slowness, wither,
+levitation and so on. Say so in the description ("a venomous dagger") or pick it
+under **Potion effect on whatever it hits** in step 5, then set its strength
+(level 1–5) and how long it lasts (1–60 seconds; instant effects have no
+duration). It lands on the target, never the wielder, and Minecraft's own
+immunities still apply: poison does nothing to a zombie.
+
+Bedrock's item JSON has no way to do this, so choosing an effect adds one small
+fixed script to the behavior pack. It uses the stable script API, so there is no
+experiment to turn on. A weapon with the effect set to **None** ships no script.
+
 ## The round is sized from the weapon
 
 The round that leaves the barrel used to be a fixed 3-unit cube with no collision
@@ -121,7 +134,7 @@ so the two get compared rather than imagined.
 
 Hand-sculpted 3D models — a tool or ranged weapon is extruded from its own
 texture, and blocks and mobs are cubes — crafting recipes, GUIs, structures,
-dimensions, scripting, ore generation, armour, custom sounds, magazines or
+dimensions, custom scripting, ore generation, armour, custom sounds, magazines or
 reloading, or anything Java-only. The compatibility check names these
 explicitly rather than pretending — if your idea is half buildable, you get the
 buildable half plus a list of what was dropped.
@@ -134,6 +147,7 @@ resource pack that depend on each other, so a single import turns on both:
 ```
 <id>_BP/manifest.json                  format_version 2, min_engine_version 1.20.60
 <id>_BP/blocks|items|entities/<id>.json
+<id>_BP/scripts/main.js                (tools with a potion effect only) applies it on hit
 <id>_BP/items/<id>_ammo.json           (ranged only) the ammo the weapon looks for
 <id>_BP/entities/<id>_shot.json        (ranged only) the round in flight
 <id>_RP/manifest.json
