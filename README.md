@@ -26,7 +26,7 @@ pick a kind (or let the AI choose) → describe it → compatibility check, with
 anything unbuildable listed plainly → paint the texture → tune the behaviour →
 save a real `.mcaddon`
 
-Everything you make is kept in **your add-ons** (the ▤ button) automatically, so
+Everything you make is kept in **your add-ons** (the shelf button in the header) automatically, so
 you can come back and keep working on it later.
 
 Two AI calls per run: one plans the add-on (kind, name, identifier, properties,
@@ -171,7 +171,7 @@ lower-cased and stripped to `[a-z0-9_]` so it's always a legal Bedrock ID.
 
 ## Your add-ons
 
-The ▤ button in the header opens everything you've made. There is no "save"
+The shelf button (Your add-ons) in the header opens everything you've made. There is no "save"
 step: the moment a compatibility check succeeds you have an entry, and every
 edit after that — a painted pixel, a moved slider, an accepted option, an added
 animation frame — updates it. Writes are debounced, so painting a texture is one
@@ -250,7 +250,9 @@ Everything configurable lives at the top of the script in
   saved value matching one is cleared at boot, so a browser that never chose a
   model follows the current default instead of being pinned to an old one.
 
-The **⚙ button** in the header opens AI settings: model and key.
+The **gear** (Settings) in the header opens AI settings: model and key. The
+pickaxe (**Make**) goes back to the start, and tapping the icon, name or
+version reloads the app, which is how a new version arrives.
 
 ### The model list comes from Google
 
@@ -295,7 +297,7 @@ Gemini key gets pasted.
 
 1. Go to <https://aistudio.google.com/apikey> and sign in with Google.
 2. Click **Create API key**.
-3. Copy the key (starts with `AIza…`) and paste it into AI settings (⚙).
+3. Copy the key (starts with `AIza…`) and paste it into Settings (the gear).
 
 The free tier has daily quotas that reset at midnight Pacific, and is **not
 available in the EEA, UK, or Switzerland**.
