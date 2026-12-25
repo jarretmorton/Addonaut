@@ -335,6 +335,9 @@ gemini.js             Gemini client shared with DinnerCart and Rock ID: key, mod
 icon.svg              the app icon, and the resting mark in the header
 favicon-32.png        tab icon for browsers that ignore SVG favicons
 apple-touch-icon.png  180×180 iOS home-screen icon, full bleed
+icon-android-*.png    192 and 512px Android icons, for the manifest
+manifest.webmanifest  makes the app installable; its scope is this folder
+scripts/android-icons.mjs  renders the Android icons from icon.svg
 ```
 
 Inside, the script is sectioned in the order it runs: state, ZIP writer,
@@ -353,6 +356,14 @@ cell, then padded to 180 on the same ground: 180 ÷ 16 lands on 11.25, and
 uneven cells look wrong on pixel art. Keep both PNGs **full bleed with square
 corners** — iOS applies its own mask, so pre-rounded corners get double-rounded
 and transparent corners render black.
+
+The Android icons are for the web app manifest, which is what lets Chrome
+offer **Install**. Android masks a home-screen icon to a circle or squircle,
+so they show the same mark scaled down on the full-bleed ground until its
+furthest ink is at most 0.355 of the width from the centre, inside Android's
+safe circle of 0.40. Regenerate them with
+`node scripts/android-icons.mjs --grid 16` (needs Playwright); `--grid 16`
+keeps every cell a whole number of pixels.
 
 Two colours are load-bearing. The reflected block is green while the rest of the
 mark is a red family, because red on that maroon is 1.91:1 and the block
