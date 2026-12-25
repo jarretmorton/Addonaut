@@ -60,14 +60,15 @@
   /* Mark, name and version: one button that reloads the app. */
   .brand{display:flex;align-items:center;gap:8px;max-width:100%;min-height:44px;padding:0;border:0;box-shadow:none;background:none;color:var(--bone);font:inherit;font-weight:700;text-align:left;white-space:nowrap;-webkit-tap-highlight-color:transparent}
   .brand:active{transform:none}
-  .brand-name{overflow:hidden;text-overflow:ellipsis}
+  /* Name and version are one line of text, so they share a baseline (as in RockID). */
+  .brand-text{min-width:0;overflow:hidden;text-overflow:ellipsis}
   .head-tagline{margin:8px 0 0;color:var(--dim);font-size:13.5px}
   #logo{flex:0 0 auto}
   /* The resting logo is icon.svg boxed to the same 36px the texture preview
      occupies — 32px of pixels plus its 2px ink border. box-sizing is border-box
      globally, so the 36 here is the outer edge and the swap costs no reflow. */
   .logo-default{display:block;border:2px solid var(--ink)}
-  .ver{font-size:11px;font-weight:400;letter-spacing:.02em;color:#a3adb8;align-self:flex-end;padding-bottom:9px;margin-left:-3px}
+  .ver{font-size:11px;font-weight:400;letter-spacing:.02em;color:#a3adb8}
   .ver:empty{display:none}
 
   .panel{border:2px solid var(--line);background:var(--panel);box-shadow:4px 4px 0 0 var(--ink);margin-bottom:24px}
@@ -186,7 +187,7 @@
     <div class="head-bar">
       <!-- The mark, name and version are one button: a tap reloads the app, so a
            new version arrives without closing it. Make is the way back to the start. -->
-      <h1 class="brand-h"><button id="brandBtn" class="brand" type="button" title="Reload"><div id="logo"></div><span class="brand-name">Addonaut</span> <span id="version" class="ver"></span></button></h1>
+      <h1 class="brand-h"><button id="brandBtn" class="brand" type="button" title="Reload"><div id="logo"></div><span class="brand-text"><span class="brand-name">Addonaut</span> <span id="version" class="ver"></span></span></button></h1>
       <nav class="head-actions" aria-label="Pages">
         <button id="makeBtn" class="nav-btn" type="button" data-page="make" aria-label="Make" title="Make an add-on"><svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.531 12.469 6.619 20.38a1 1 0 1 1-3-3l7.912-7.912"/><path d="M15.686 4.314A12.5 12.5 0 0 0 5.461 2.958 1 1 0 0 0 5.58 4.71a22 22 0 0 1 6.318 3.393"/><path d="M17.7 3.7a1 1 0 0 0-1.4 0l-4.6 4.6a1 1 0 0 0 0 1.4l2.6 2.6a1 1 0 0 0 1.4 0l4.6-4.6a1 1 0 0 0 0-1.4z"/><path d="M19.686 8.314a12.501 12.501 0 0 1 1.356 10.225 1 1 0 0 1-1.751-.119 22 22 0 0 0-3.393-6.319"/></svg><span class="nav-label">Make</span></button>
         <button id="libraryBtn" class="nav-btn" type="button" data-page="library" aria-label="Your add-ons" title="Your add-ons"><svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 4.5v15M8.5 7.5v12M12.5 6v13.5M15.8 6.6l4 13"/></svg><span class="nav-label">Your add-ons</span></button>
@@ -289,7 +290,7 @@ const S = {
 };
 
 /* Version — single source of truth, shown in the header. Bump on release. */
-const APP_VERSION = "0.10.0";
+const APP_VERSION = "0.10.1";
 
 /* Where the model picker starts before Google's own list arrives — and where
    it stays if that list never does (no key yet, offline, refused). Discovery
