@@ -138,6 +138,18 @@
   .test-out summary,.advanced summary{cursor:pointer;padding:12px 0}
   .test-out code{white-space:pre-wrap;word-break:break-word;font-size:12px}
   .advanced{margin-top:16px;padding-top:4px;border-top:2px solid var(--line)}
+  /* Settings → Gemini, built by gemini.js (mountSettings). */
+  .gemini-head{margin:0 0 8px;font-size:18px}
+  .gemini-block .field-label{display:block;margin:16px 0 8px;font-size:13.5px;color:var(--dim)}
+  .gemini-block input,.gemini-block select{width:100%;box-sizing:border-box}
+  .gemini-block .steps{padding-left:1.4em;margin:8px 0 0}
+  .gemini-block .steps li{margin:4px 0}
+  .gemini-block .key-status{margin:10px 0 0;font-size:13.5px;font-weight:700}
+  .gemini-block > p.sm{margin:10px 0 0}
+  .gemini-block p:empty{display:none}
+  .gemini-block .key-actions{margin-top:16px}
+  .gemini-block .note.warn{margin-top:16px}
+  .gemini-block .note.warn p{margin:0 0 12px}
   .advanced summary{font-weight:700}
   .err-detail{margin-top:8px}
   .err-detail summary{cursor:pointer;padding:12px 0}
@@ -214,51 +226,12 @@
   <!-- SETTINGS — out of the making flow, behind the gear in the header. -->
   <div id="settings" class="panel hide">
     <header>
-      <h2>AI settings</h2>
-      <span id="keyState" class="sm dim" style="margin-left:auto">no key saved yet</span>
+      <h2>Settings</h2>
     </header>
     <div class="body">
-      <p class="sm dim">Addonaut uses Google Gemini, which has a free tier.</p>
-
-      <label style="margin-top:16px">
-        <span class="sm dim">Gemini API key</span>
-        <input type="password" id="key" spellcheck="false" autocomplete="off" placeholder="AIza…">
-      </label>
-      <p class="sm dim" style="margin:8px 0 0">Stored only in this browser, and shared by DinnerCart, Rock ID and Addonaut, so you paste it once. It is sent only to Google.</p>
-
-      <div class="row key-actions" style="margin-top:16px">
-        <a class="btn b-quiet" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Get a free key</a>
-        <button id="saveKey">Save key</button>
-        <button id="clearKey" class="b-red">Forget key</button>
-      </div>
-
-      <!-- Forgetting a key can't be undone from here, so it asks first. -->
-      <div id="keyConfirm" class="note warn hide" style="margin-top:16px">
-        <p style="margin:0 0 12px">Forget the Gemini key in this browser? DinnerCart, Rock ID and Addonaut share it, so all three will need it pasted in again.</p>
-        <div class="row">
-          <button id="keyConfirmYes" class="b-red">Yes, forget it</button>
-          <button id="keyConfirmNo" class="b-quiet">Cancel</button>
-        </div>
-      </div>
-
-      <p id="keyMsg" class="sm gold" style="margin-top:12px" aria-live="polite"></p>
-
-      <div class="row key-actions" style="margin-top:8px">
-        <button id="testKey" class="b-quiet">Test</button>
-        <button id="copySetup" class="b-quiet">Copy setup link</button>
-      </div>
-      <p class="sm dim" style="margin:12px 0 0">Test checks the key (free), then sends one short request to the model and times it. The setup link sets up Addonaut on another device, key included, so send it only to yourself.</p>
-      <ul id="testOut" class="test-out" aria-live="polite"></ul>
-
-      <details id="advanced" class="advanced">
-        <summary>Advanced</summary>
-        <label style="margin:8px 0 8px">
-          <span class="sm dim">Model</span>
-          <select id="model"></select>
-        </label>
-        <p id="modelNote" class="sm gold" style="margin:0 0 8px" aria-live="polite"></p>
-        <p class="sm dim" style="margin:0">Flash-Lite has the free tier's highest limits. Another model may answer better but runs out sooner, and some have no free allowance at all. Takes effect immediately, in this app only.</p>
-      </details>
+      <!-- The Gemini section is built by gemini.js (mountSettings), the same in
+           DinnerCart, Rock ID and Addonaut. -->
+      <div id="geminiSettings"></div>
 
       <div style="margin-top:16px;padding-top:16px;border-top:2px solid var(--line)">
         <button id="closeSettings" class="b-gold">Done</button>
@@ -314,11 +287,8 @@ const S = {
 };
 
 /* Version — single source of truth, shown in the header. Bump on release. */
-const APP_VERSION = "0.11.0";
+const APP_VERSION = "0.11.1";
 
-/* The models this key can ask, for Settings → Advanced. Empty until Google's
-   list arrives; the picker always offers the default and the model in use. */
-let discovered = [];
 const activeModel = () => G.loadModel("addonaut");
 
 /* ============================================================
@@ -1468,57 +1438,24 @@ function weaponScene(){
 /* ============================================================
    8. SETTINGS PANEL WIRING
    ============================================================ */
-function syncSettings(){
-  const key = G.loadKey();
-  $("#key").value = key;
-  $("#keyState").textContent = key ? `key saved (${G.maskKey(key)})` : "no key saved yet";
-  $("#clearKey").disabled = !key;
-  $("#testKey").disabled = !key;
-  $("#copySetup").disabled = !key;
-  hideKeyConfirm();
-  renderModelRow();
-}
-
-/* The picker under Advanced: the default first, then every model the key can
-   ask, and always the one in use, so the box never disagrees with the app. */
-function renderModelRow(){
-  const current = activeModel();
-  const others = discovered.filter(m=>m.id!==G.DEFAULT_MODEL);
-  if(current!==G.DEFAULT_MODEL && !others.some(m=>m.id===current)) others.unshift({id:current, label:""});
-  const sel = $("#model");
-  sel.textContent="";
-  sel.append(el("option",{value:G.DEFAULT_MODEL}, "Default: "+G.DEFAULT_MODEL_LABEL));
-  others.forEach(m=>sel.append(el("option",{value:m.id}, m.label ? `${m.label} (${m.id})` : m.id)));
-  sel.value = current;
-  $("#modelNote").textContent = current===G.DEFAULT_MODEL ? "" : `Using ${current}. Pick Default to go back to Flash-Lite.`;
-}
-
-/* Ask Google what this key can reach (free). Best-effort: no key, no network
-   or a refused list leaves just the default and the model in use. */
-async function refreshModelList(){
-  const key = G.loadKey();
-  if(!key) return;
-  try{
-    discovered = await G.listModels({ apiKey:key });
-    renderModelRow();
-  }catch{
-    /* the picker still works */
-  }
-}
-
-/* A Test result line, with Google's own words folded under it. */
-function testLine({ok, text, detail}){
-  const li = el("li",{}, `${ok?"✓":"✗"} ${text}`);
-  if(detail) li.append(el("details",{}, el("summary",{},"Details"), el("code",{},detail)));
-  return li;
-}
-
-function keyMsg(text){
-  $("#keyMsg").textContent = text;
-  setTimeout(()=>{ if($("#keyMsg").textContent===text) $("#keyMsg").textContent=""; }, 4000);
-}
-
-function hideKeyConfirm(){ $("#keyConfirm").classList.add("hide"); }
+/* Settings → Gemini: built by gemini.js, the same block as in DinnerCart and
+   Rock ID. */
+const geminiSettings = G.mountSettings($("#geminiSettings"), {
+  app: "addonaut",
+  appName: "Addonaut",
+  cls: {
+    section: "gemini-block", heading: "gemini-head", intro: "sm dim", steps: "sm steps", label: "field-label",
+    status: "key-status", hint: "sm dim", row: "row key-actions", get: "b-quiet", go: "b-quiet", save: "",
+    drop: "b-red", quiet: "b-quiet", confirm: "note warn", message: "sm gold", results: "test-out", details: "advanced",
+  },
+  setupLink: {
+    note: G.TEXT.copyHint("Addonaut"),
+    make: () => {
+      const model = activeModel();
+      return G.makeSetupLink(location.origin+location.pathname, { g:G.loadKey(), m: model===G.DEFAULT_MODEL ? "" : model });
+    },
+  },
+});
 
 /* Settings take over the page while they are open, so the making flow below
    never has a half-filled key form sitting on top of it. */
@@ -1530,7 +1467,7 @@ function openSettings(){
   $("#settingsBtn").setAttribute("aria-expanded","true");
   syncNav();
   window.scrollTo(0,0);
-  refreshModelList();   // fire-and-forget; the list fills in when it lands
+  geminiSettings.refresh();
 }
 function closeSettings(){
   $("#settings").classList.add("hide");
@@ -1580,64 +1517,6 @@ $("#brandBtn").addEventListener("click", async ()=>{
   location.reload();
 });
 
-$("#model").addEventListener("change", e=>{
-  G.saveModel("addonaut", e.target.value);   // the default is stored as nothing
-  renderModelRow();
-});
-$("#advanced").addEventListener("toggle", e=>{ if(e.target.open) refreshModelList(); });
-
-/* Save checks the key against Google's model list first, which costs nothing. */
-$("#saveKey").addEventListener("click", async ()=>{
-  const key = $("#key").value.trim();
-  if(!key){ keyMsg("Paste a key first."); return; }
-  $("#saveKey").disabled = true;
-  $("#keyMsg").textContent = "Checking the key…";
-  try{
-    discovered = await G.listModels({ apiKey:key });
-    G.saveKey(key);
-    syncSettings();
-    keyMsg("Key checked and saved in this browser.");
-  }catch(e){
-    keyMsg(e.message || "Could not check the key.");
-  }finally{
-    $("#saveKey").disabled = false;
-  }
-});
-
-$("#testKey").addEventListener("click", async ()=>{
-  const out = $("#testOut");
-  out.textContent=""; out.append(el("li",{},"Testing…"));
-  $("#testKey").disabled = true;
-  try{
-    const lines = await G.testGemini({ apiKey:G.loadKey(), model:activeModel() });
-    out.textContent=""; lines.forEach(l=>out.append(testLine(l)));
-  }finally{
-    $("#testKey").disabled = false;
-  }
-});
-
-$("#copySetup").addEventListener("click", async ()=>{
-  const model = activeModel();
-  const link = G.makeSetupLink(location.origin+location.pathname, { g:G.loadKey(), m: model===G.DEFAULT_MODEL ? "" : model });
-  if(await G.copyLink(link, "Addonaut setup")==="copied") keyMsg("Setup link copied. Open it on the other device.");
-});
-
-/* Forgetting the key is destructive and can't be undone here, so it asks. */
-$("#clearKey").addEventListener("click", ()=>{
-  $("#keyConfirm").classList.remove("hide");
-  $("#keyConfirmYes").focus();
-});
-$("#keyConfirmNo").addEventListener("click", ()=>{
-  hideKeyConfirm();
-  $("#clearKey").focus();
-});
-$("#keyConfirmYes").addEventListener("click", ()=>{
-  G.forgetKey();
-  discovered = [];   // the list belonged to that key
-  syncSettings();
-  $("#testOut").textContent="";
-  keyMsg("Key forgotten in this browser.");
-});
 
 /* ============================================================
    9. ACTIONS
@@ -2249,7 +2128,6 @@ if(fromLink){
   history.replaceState(null, "", location.pathname+location.search);
 }
 
-syncSettings();
 if(!G.loadKey()) openSettings();   // first run: the key is the only thing to do
 render();
 

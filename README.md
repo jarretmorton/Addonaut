@@ -243,7 +243,7 @@ route: an API may reject a request whose `Origin` is `null`.
 `APP_VERSION`, at the top of the script in [`index.html`](index.html), is shown
 in the header. Bump it on release.
 
-The **gear** (Settings) in the header opens AI settings. The pickaxe (**Make**)
+The **gear** in the header opens Settings, which holds the Gemini section. The pickaxe (**Make**)
 goes back to the start, and tapping the icon, name or version reloads the app,
 which is how a new version arrives.
 
@@ -261,6 +261,11 @@ server); opening the file straight from disk won't load it.
   first. A Home Screen app on an iPhone or iPad may keep its own storage, so it
   may need its own paste. A key saved by an older version (`af_key`) is copied
   across on first open.
+- **The same Settings block in all three.** `mountSettings()` in the shared
+  file builds the Gemini section, so the three apps have the same buttons in the
+  same order with the same words: **Get a free key**, **Save key**, **Forget
+  key**; then **Test** and **Copy setup link**; then **Advanced** with the model.
+  Each app passes only its own class names, so it keeps its own look.
 - **Flash-Lite by default** (`gemini-flash-lite-latest`). Google keeps that
   name pointed at its current stable Flash-Lite, which has the free tier's
   highest limits. Nothing switches models by itself. **Advanced** lists every
