@@ -240,58 +240,56 @@ route: an API may reject a request whose `Origin` is `null`.
 
 ## Configuration
 
-Everything configurable lives at the top of the script in
-[`index.html`](index.html):
+`APP_VERSION`, at the top of the script in [`index.html`](index.html), is shown
+in the header. Bump it on release.
 
-- `APP_VERSION` — shown in the header. Bump on release.
-- `DEFAULT_MODEL` / `DEFAULT_LITE_MODEL` — where the model picker starts before
-  Google's own list arrives, and where it stays if that list never does.
-- `RETIRED_MODELS` — model IDs this app once prefilled into the Model box. A
-  saved value matching one is cleared at boot, so a browser that never chose a
-  model follows the current default instead of being pinned to an old one.
+The **gear** in the header opens Settings, which holds the Gemini section. The pickaxe (**Make**)
+goes back to the start, and tapping the icon, name or version reloads the app,
+which is how a new version arrives.
 
-The **gear** (Settings) in the header opens AI settings: model and key. The
-pickaxe (**Make**) goes back to the start, and tapping the icon, name or
-version reloads the app, which is how a new version arrives.
+### Gemini: the key and the model
 
-### The model list comes from Google
+The Gemini client is [`gemini.js`](gemini.js), the same file as in DinnerCart
+and Rock ID. Change it in one repo, then copy it to the other two. Because
+`index.html` imports it, the app has to be served (GitHub Pages, or any local
+server); opening the file straight from disk won't load it.
 
-Model names go stale fast, so the picker is not a hard-coded list. On startup
-(and whenever settings open) the app calls Google's
-[ListModels](https://ai.google.dev/api/models) endpoint with your key and fills
-the dropdown with what that key can actually reach, newest first. A **Switch to
-the lighter model** button cycles between the two the app cares about:
-
-- **best free** — the newest full Flash model
-- **lighter** — the newest Flash-Lite, which has higher rate limits and slightly
-  less detail
-
-Picking the best model stores nothing, so that browser keeps following the best
-as it moves; picking anything else pins it by ID.
-
-**One caveat worth knowing.** ListModels reports what a key can reach, but *not
-what anything costs* — there is no free-tier or pricing field in the response.
-So "free" here is **inferred from the family**: Flash and Flash-Lite are the
-tiers Google offers at no cost, Pro is not, and everything else (embedding,
-image, TTS) is filtered out. If Google changes which families are free, the
-`keepModel()` filter is the line to revisit.
-
-Discovery is always an enhancement, never a dependency. No key, no network, or
-a refused list simply leaves the built-in defaults in place, and the app carries
-on.
-
-Two `localStorage` keys, both written only by the settings panel:
-
-| Key | Holds |
-| --- | --- |
-| `af_model` | a model ID, or empty to follow `DEFAULT_MODEL` |
-| `af_key` | your Gemini API key |
+- **One key for all three apps.** They share one site
+  (`jarretmorton.github.io`), so they share the browser's storage, and the key
+  is kept once, under `gemini.apiKey`. Paste it into any of them and the others
+  find it in that browser. **Forget config** asks first, then forgets the key
+  and the model in this app only (`<app>.geminiOff`); the others keep the key.
+  Saving a key here, or opening a setup link, puts it back in use. Once every
+  app has forgotten it, the key itself is deleted. A Home Screen app on an iPhone or iPad may keep its own storage, so it
+  may need its own paste. A key saved by an older version (`af_key`) is copied
+  across on first open.
+- **The same Settings block in all three.** `mountSettings()` in the shared
+  file builds the Gemini section, so the three apps have the same buttons in the
+  same order with the same words: **Get key**, **Save key**, **Test key** on
+  one row; **Copy link** and **Forget config** on the next; then **Advanced**
+  with the model. The text calls the others "your other local web apps".
+  Each app passes only its own class names, so it keeps its own look.
+- **Flash-Lite by default** (`gemini-flash-lite-latest`). Google keeps that
+  name pointed at its current stable Flash-Lite, which has the free tier's
+  highest limits. Nothing switches models by itself. **Advanced** lists every
+  model the key can reach (from Google's
+  [ListModels](https://ai.google.dev/api/models), which costs nothing) and can
+  pick another, kept as `addonaut.geminiModel`; some, such as Pro, have no free
+  allowance at all. The old `af_model` setting is cleared.
+- **Save key** checks the key against that list first, so a mistyped key is
+  caught without spending a request. **Test key** checks it again and times one
+  short request to the model.
+- **Copy link** copies a link that sets Addonaut up on another device: the
+  key, and the model if it isn't the default, ride in the part after `#`, which
+  browsers never send to a server.
+- **Errors** say what to do: the daily limit and when it resets (midnight
+  Pacific), a model with no free allowance, a refused key, an answer that ran
+  out of room. Google's own words are under **Details**. A per-minute limit or
+  an overloaded server is waited out and retried.
 
 Addonaut briefly offered Anthropic as a second provider. It doesn't any more, so
-boot clears what that left behind: the old `af_provider` flag, a saved
-`claude-sonnet-5`, and — deliberately — a saved Anthropic key, which must never
-be posted to Google's endpoint. Losing the key opens settings, which is where a
-Gemini key gets pasted.
+boot clears what that left behind: the old `af_provider` flag and a saved
+Anthropic key, which must never be posted to Google's endpoint.
 
 ## Getting a free Gemini API key
 
@@ -332,7 +330,8 @@ browser has cached for the origin.
 ## Project structure
 
 ```
-index.html            the whole app — markup, styles and script in one file
+index.html            the app — markup, styles and script
+gemini.js             Gemini client shared with DinnerCart and Rock ID: key, model, errors, Test
 icon.svg              the app icon, and the resting mark in the header
 favicon-32.png        tab icon for browsers that ignore SVG favicons
 apple-touch-icon.png  180×180 iOS home-screen icon, full bleed
