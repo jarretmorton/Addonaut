@@ -257,14 +257,17 @@ server); opening the file straight from disk won't load it.
 - **One key for all three apps.** They share one site
   (`jarretmorton.github.io`), so they share the browser's storage, and the key
   is kept once, under `gemini.apiKey`. Paste it into any of them and the others
-  find it in that browser. **Forget key** forgets it for all three, and asks
-  first. A Home Screen app on an iPhone or iPad may keep its own storage, so it
+  find it in that browser. **Forget config** asks first, then forgets the key
+  and the model in this app only (`<app>.geminiOff`); the others keep the key.
+  Saving a key here, or opening a setup link, puts it back in use. Once every
+  app has forgotten it, the key itself is deleted. A Home Screen app on an iPhone or iPad may keep its own storage, so it
   may need its own paste. A key saved by an older version (`af_key`) is copied
   across on first open.
 - **The same Settings block in all three.** `mountSettings()` in the shared
   file builds the Gemini section, so the three apps have the same buttons in the
-  same order with the same words: **Get a free key**, **Save key**, **Forget
-  key**; then **Test** and **Copy setup link**; then **Advanced** with the model.
+  same order with the same words: **Get key**, **Save key**, **Test key** on
+  one row; **Copy link** and **Forget config** on the next; then **Advanced**
+  with the model. The text calls the others "your other local web apps".
   Each app passes only its own class names, so it keeps its own look.
 - **Flash-Lite by default** (`gemini-flash-lite-latest`). Google keeps that
   name pointed at its current stable Flash-Lite, which has the free tier's
@@ -274,9 +277,9 @@ server); opening the file straight from disk won't load it.
   pick another, kept as `addonaut.geminiModel`; some, such as Pro, have no free
   allowance at all. The old `af_model` setting is cleared.
 - **Save key** checks the key against that list first, so a mistyped key is
-  caught without spending a request. **Test** checks it again and times one
+  caught without spending a request. **Test key** checks it again and times one
   short request to the model.
-- **Copy setup link** copies a link that sets Addonaut up on another device: the
+- **Copy link** copies a link that sets Addonaut up on another device: the
   key, and the model if it isn't the default, ride in the part after `#`, which
   browsers never send to a server.
 - **Errors** say what to do: the daily limit and when it resets (midnight

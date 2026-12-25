@@ -97,8 +97,8 @@
   .nav-icon{flex:0 0 auto}
   .nav-label{display:none}
   @media(min-width:720px){.nav-label{display:inline}.nav-btn{padding:0 12px}}
-  /* Get a key / Save key / Forget key — same size, in that order. Wrapping
-     keeps three usable targets on a narrow phone instead of crushing them. */
+  /* Settings → Gemini's buttons: equal width, Get key / Save key / Test key
+     on one row and Copy link / Forget config on the next (see .gemini-row). */
   .key-actions > *{flex:1 1 30%;min-width:8.5rem;text-align:center}
   .head-actions{display:flex;gap:2px;flex:0 0 auto;margin-left:auto}
   @media(max-width:719px){.head-bar{gap:8px}.head-bar h1{font-size:20px}}
@@ -148,6 +148,10 @@
   .gemini-block > p.sm{margin:10px 0 0}
   .gemini-block p:empty{display:none}
   .gemini-block .key-actions{margin-top:16px}
+  .gemini-block .gemini-row{flex-wrap:nowrap}
+  .gemini-block .gemini-row > *{flex:1 1 0;min-width:0}
+  .gemini-block .gemini-row > button{padding:12px 4px}
+  .gemini-block .gemini-row + .gemini-row{margin-top:10px}
   .gemini-block .note.warn{margin-top:16px}
   .gemini-block .note.warn p{margin:0 0 12px}
   .advanced summary{font-weight:700}
@@ -287,7 +291,7 @@ const S = {
 };
 
 /* Version — single source of truth, shown in the header. Bump on release. */
-const APP_VERSION = "0.11.1";
+const APP_VERSION = "0.12.0";
 
 const activeModel = () => G.loadModel("addonaut");
 
@@ -983,7 +987,7 @@ const num=(v,d)=> (typeof v==="number" && isFinite(v)) ? v : d;
    5. AI CALLS — Gemini, key sent in the header only
    ============================================================ */
 async function ask(prompt){
-  const key = G.loadKey();
+  const key = G.loadKey("addonaut");
   if(!key) throw settingsProblem("Add an API key first — the gear at the top opens Settings.");
   try{
     /* maxOutputTokens is a COMBINED budget for thinking and output on Gemini 3,
@@ -1452,7 +1456,7 @@ const geminiSettings = G.mountSettings($("#geminiSettings"), {
     note: G.TEXT.copyHint("Addonaut"),
     make: () => {
       const model = activeModel();
-      return G.makeSetupLink(location.origin+location.pathname, { g:G.loadKey(), m: model===G.DEFAULT_MODEL ? "" : model });
+      return G.makeSetupLink(location.origin+location.pathname, { g:G.loadKey("addonaut"), m: model===G.DEFAULT_MODEL ? "" : model });
     },
   },
 });
@@ -2120,15 +2124,15 @@ requestPersistence();   // fire-and-forget: ask the browser not to evict the lib
 localStorage.removeItem("af_provider");
 if((localStorage.getItem("af_key")||"").startsWith("sk-ant-")) localStorage.removeItem("af_key");
 
-/* Opened from "Copy setup link" on another device: keep its key and model. */
+/* Opened from "Copy link" on another device: keep its key and model. */
 const fromLink = G.readSetupLink(location.hash);
 if(fromLink){
-  if(fromLink.g) G.saveKey(fromLink.g);
+  if(fromLink.g) G.saveKey(fromLink.g, "addonaut");
   if(fromLink.m) G.saveModel("addonaut", fromLink.m);
   history.replaceState(null, "", location.pathname+location.search);
 }
 
-if(!G.loadKey()) openSettings();   // first run: the key is the only thing to do
+if(!G.loadKey("addonaut")) openSettings();   // first run: the key is the only thing to do
 render();
 
 // gentle logo animation
