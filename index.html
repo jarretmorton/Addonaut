@@ -262,6 +262,8 @@
   @keyframes p{50%{opacity:.2}}
   @media(prefers-reduced-motion:reduce){.spin{animation:none}}
 
+  /* Stays in view while you scroll: the edit that failed can be far down the page. */
+  #saveError{position:sticky;top:8px;z-index:5;margin-bottom:16px}
   .hide{display:none}
 </style>
 </head>
@@ -316,17 +318,20 @@
     </div>
   </div>
 
+  <div id="saveError" class="note warn hide" role="status"></div>
   <div id="app"></div>
 
 </div>
 
 <script type="module">
+/* The ?v= on both imports matches APP_VERSION, so an update never runs this page
+   beside a cached old copy of them. */
 /* The Gemini client is gemini.js, shared with DinnerCart and Rock ID (the same
    file in each repo): the key (one for all three), the model (Flash-Lite
    unless picked under Advanced), errors, Test and setup links. */
-import * as G from "./gemini.js";
+import * as G from "./gemini.js?v=0.18.0";
 /* Settings → Library backup, shared the same way. */
-import { deviceLibrary, mountBackup, replaceStore } from "./backup.js";
+import { deviceLibrary, mountBackup, replaceStore } from "./backup.js?v=0.18.0";
 
 /* ============================================================
    1. STATE
@@ -360,8 +365,9 @@ const S = {
   preview: 0
 };
 
-/* Version — single source of truth, shown in the header. Bump on release. */
-const APP_VERSION = "0.17.0";
+/* Version — single source of truth, shown in the header. Bump on release, along
+   with the ?v= on the two imports at the top of this script. */
+const APP_VERSION = "0.18.0";
 
 const activeModel = () => G.loadModel("addonaut");
 
@@ -395,7 +401,30 @@ function openDb(){
 const dbStore = mode => openDb().then(db=>db.transaction(STORE,mode).objectStore(STORE));
 const wrapReq = req => new Promise((res,rej)=>{ req.onsuccess=()=>res(req.result); req.onerror=()=>rej(req.error); });
 
-async function putEntry(e){ const s=await dbStore("readwrite"); await wrapReq(s.put(e)); return e.id; }
+/* Done only once the browser has really kept it: a full disk can refuse the
+   write after the put itself succeeded. */
+async function putEntry(e){
+  const s=await dbStore("readwrite");
+  await new Promise((res,rej)=>{
+    s.transaction.oncomplete=res;
+    s.transaction.onabort=s.transaction.onerror=()=>rej(s.transaction.error);
+    s.put(e);
+    /* Otherwise the browser waits for this page before it commits, and drops the
+       write if the page is already closing. */
+    s.transaction.commit?.();
+  });
+  return e.id;
+}
+/* Save the add-on on screen, and say so on the page when that fails. The
+   studio keeps working either way; the note goes once a save gets through. */
+function saveNow(){
+  const said = failed => {
+    const n=$("#saveError");
+    n.textContent = failed ? "Your last change couldn't be saved on this device. The browser may be out of space, or in private mode. Tap Save add-on before you close the app to keep a copy." : "";
+    n.classList.toggle("hide",!failed);
+  };
+  return putEntry(snapshot()).then(()=>said(false), ()=>said(true));
+}
 async function getEntry(id){ const s=await dbStore("readonly"); return wrapReq(s.get(id)); }
 async function deleteEntry(id){ const s=await dbStore("readwrite"); return wrapReq(s.delete(id)); }
 async function listEntries(){
@@ -424,14 +453,14 @@ let saveTimer = null;
 function touch(){
   if(!S.entryId) return;
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(()=>{ saveTimer=null; putEntry(snapshot()).catch(()=>{}); }, 600);
+  saveTimer = setTimeout(()=>{ saveTimer=null; saveNow(); }, 600);
 }
 
 /* Begin a new library row for the session that just entered the studio. */
 async function startEntry(){
   S.entryId = uuid();
   S.created = new Date().toISOString();
-  try{ await putEntry(snapshot()); }catch{}
+  await saveNow();
 }
 
 /* Load a saved add-on back into the studio, ready to edit and export. */
@@ -1604,8 +1633,12 @@ function syncNav(){
 function flushSave(){
   if(!saveTimer || !S.entryId) return Promise.resolve();
   clearTimeout(saveTimer); saveTimer=null;
-  return putEntry(snapshot()).catch(()=>{});
+  return saveNow();
 }
+/* Closing the tab or leaving the app is the last chance to write an edit that is
+   still waiting. "hidden" is the only one of the two a phone reliably sends. */
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="hidden") flushSave(); });
+window.addEventListener("pagehide", ()=>{ flushSave(); });
 
 /* Back to the start of the flow, as "Start a new one" does. The add-on just
    worked on is already in Your add-ons. */

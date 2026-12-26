@@ -248,7 +248,8 @@ route: an API may reject a request whose `Origin` is `null`.
 ## Configuration
 
 `APP_VERSION`, at the top of the script in [`index.html`](index.html), is shown
-in the header. Bump it on release.
+in the header. Bump it on release, along with the matching `?v=` on the two
+imports just above it, so an update never runs beside a cached old file.
 
 The **gear** in the header opens Settings, which starts with Appearance (Light, Dark or System, kept per device; Dark until you pick), then the Gemini section, Library backup and, folded at the bottom, About (the version and the Minecraft disclaimer). The pickaxe (**Make**)
 goes back to the start, and tapping the icon, name or version reloads the app,
