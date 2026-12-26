@@ -159,6 +159,8 @@
   .gemini-block .note.warn{margin-top:16px}
   .gemini-block .note.warn p{margin:0 0 12px}
   .advanced summary{font-weight:700}
+  .about{margin-top:16px;padding-top:4px;border-top:2px solid var(--line)}
+  .about summary{cursor:pointer;padding:12px 0;font-size:18px;font-weight:700}
   .err-detail{margin-top:8px}
   .err-detail summary{cursor:pointer;padding:12px 0}
   .err-detail code{white-space:pre-wrap;word-break:break-word;font-size:12px}
@@ -226,7 +228,7 @@
                 aria-controls="settings" aria-expanded="false" aria-label="Settings" title="Settings"><svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19.05 10.12 L21.28 10.50 L21.28 13.50 L19.05 13.88 L18.32 15.66 L19.62 17.50 L17.50 19.62 L15.66 18.32 L13.88 19.05 L13.50 21.28 L10.50 21.28 L10.12 19.05 L8.34 18.32 L6.50 19.62 L4.38 17.50 L5.68 15.66 L4.95 13.88 L2.72 13.50 L2.72 10.50 L4.95 10.12 L5.68 8.34 L4.38 6.50 L6.50 4.38 L8.34 5.68 L10.12 4.95 L10.50 2.72 L13.50 2.72 L13.88 4.95 L15.66 5.68 L17.50 4.38 L19.62 6.50 L18.32 8.34 Z"/><circle cx="12" cy="12" r="3.2"/></svg><span class="nav-label">Settings</span></button>
       </nav>
     </div>
-    <p class="head-tagline">Describe it, check it, paint it, export a real .mcaddon for Minecraft Bedrock.</p>
+    <p id="tagline" class="head-tagline">Describe it, check it, paint it, export a real .mcaddon for Minecraft Bedrock.</p>
   </header>
 
   <div id="err" class="note err hide" style="margin-bottom:24px"></div>
@@ -244,15 +246,18 @@
       <div style="margin-top:16px;padding-top:16px;border-top:2px solid var(--line)">
         <button id="closeSettings" class="b-gold">Done</button>
       </div>
+
+      <!-- About is always last in Settings, folded. -->
+      <details class="about">
+        <summary>About</summary>
+        <p id="aboutVersion"></p>
+        <p class="sm dim">Addonaut is not an official Minecraft product. Not approved by or associated with Mojang
+        or Microsoft. Minecraft is a trademark of Mojang Synergies AB.</p>
+      </details>
     </div>
   </div>
 
   <div id="app"></div>
-
-  <footer class="sm dim" style="margin-top:40px;padding-top:20px;border-top:2px solid var(--line)">
-    Addonaut is not an official Minecraft product. Not approved by or associated with Mojang
-    or Microsoft. Minecraft is a trademark of Mojang Synergies AB.
-  </footer>
 
 </div>
 
@@ -295,7 +300,7 @@ const S = {
 };
 
 /* Version — single source of truth, shown in the header. Bump on release. */
-const APP_VERSION = "0.13.0";
+const APP_VERSION = "0.14.0";
 
 const activeModel = () => G.loadModel("addonaut");
 
@@ -1471,6 +1476,7 @@ function settingsOpen(){ return !$("#settings").classList.contains("hide"); }
 function openSettings(){
   $("#settings").classList.remove("hide");
   $("#app").classList.add("hide");
+  $("#tagline").classList.add("hide");   // Settings starts with its own title
   $("#settingsBtn").classList.add("on");
   $("#settingsBtn").setAttribute("aria-expanded","true");
   syncNav();
@@ -1480,6 +1486,7 @@ function openSettings(){
 function closeSettings(){
   $("#settings").classList.add("hide");
   $("#app").classList.remove("hide");
+  $("#tagline").classList.remove("hide");
   $("#settingsBtn").classList.remove("on");
   $("#settingsBtn").setAttribute("aria-expanded","false");
   syncNav();
@@ -2116,6 +2123,7 @@ function render(){
    12. BOOT
    ============================================================ */
 $("#version").textContent = "v"+APP_VERSION;
+$("#aboutVersion").textContent = "Addonaut v"+APP_VERSION;
 $("#brandBtn").setAttribute("aria-label", `Addonaut v${APP_VERSION}. Reload`);
 requestPersistence();   // fire-and-forget: ask the browser not to evict the library
 

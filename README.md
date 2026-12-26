@@ -243,7 +243,7 @@ route: an API may reject a request whose `Origin` is `null`.
 `APP_VERSION`, at the top of the script in [`index.html`](index.html), is shown
 in the header. Bump it on release.
 
-The **gear** in the header opens Settings, which holds the Gemini section. The pickaxe (**Make**)
+The **gear** in the header opens Settings, which holds the Gemini section and, folded at the bottom, About (the version and the Minecraft disclaimer). The pickaxe (**Make**)
 goes back to the start, and tapping the icon, name or version reloads the app,
 which is how a new version arrives.
 
