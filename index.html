@@ -329,9 +329,9 @@
 /* The Gemini client is gemini.js, shared with DinnerCart and Rock ID (the same
    file in each repo): the key (one for all three), the model (Flash-Lite
    unless picked under Advanced), errors, Test and setup links. */
-import * as G from "./gemini.js?v=0.18.0";
+import * as G from "./gemini.js?v=0.19.0";
 /* Settings → Library backup, shared the same way. */
-import { deviceLibrary, mountBackup, replaceStore } from "./backup.js?v=0.18.0";
+import { deviceLibrary, mountBackup, replaceStore } from "./backup.js?v=0.19.0";
 
 /* ============================================================
    1. STATE
@@ -367,7 +367,7 @@ const S = {
 
 /* Version — single source of truth, shown in the header. Bump on release, along
    with the ?v= on the two imports at the top of this script. */
-const APP_VERSION = "0.18.0";
+const APP_VERSION = "0.19.0";
 
 const activeModel = () => G.loadModel("addonaut");
 
@@ -1587,7 +1587,7 @@ const backupSettings = mountBackup($("#backupSettings"), {
      so it's reopened as restored, or closed if the backup doesn't have it. */
   onRestored: async ()=>{
     clearTimeout(saveTimer); saveTimer=null;
-    const open=S.entryId; S.entryId=null;
+    const open=S.stage==="studio" && S.entryId; S.entryId=null;
     if(S.stage==="library"){ S.library=await listEntries(); render(); return; }
     if(!open) return;
     const e=await getEntry(open);
@@ -1599,12 +1599,14 @@ const backupSettings = mountBackup($("#backupSettings"), {
    never has a half-filled key form sitting on top of it. */
 function settingsOpen(){ return !$("#settings").classList.contains("hide"); }
 function openSettings(){
+  const y=window.scrollY;
   $("#settings").classList.remove("hide");
   $("#app").classList.add("hide");
   $("#tagline").classList.add("hide");   // Settings starts with its own title
   $("#settingsBtn").classList.add("on");
   $("#settingsBtn").setAttribute("aria-expanded","true");
   syncNav();
+  trackPage(y);
   window.scrollTo(0,0);
   geminiSettings.refresh();
   backupSettings.refresh();
@@ -1617,6 +1619,95 @@ function closeSettings(){
   $("#settingsBtn").setAttribute("aria-expanded","false");
   syncNav();
 }
+
+/* The gear again, or Start: the same as Back when there is a page before. */
+function leaveSettings(){
+  if(here?.opened) history.back();
+  else { closeSettings(); render(); }
+}
+
+/* PAGES AND THE BACK BUTTON
+   Every page is an entry in the browser's history, so Back goes to the page
+   before. trackPage() runs whenever the page may have changed and adds an entry
+   when it did. Settings, Your add-ons and an add-on also have an address
+   (#settings, #library, #addon/<id>) that survives a reload. */
+let here=null;         // the entry on screen: {page, id?, run?, opened?, y?}
+let aiRun=0;           // the AI request in progress; Back out of it and its answer is dropped
+let returning=0;       // set while Back is loading a page, which is not a new one
+let returns=0;
+
+function pageNow(){
+  if(settingsOpen()) return {page:"settings"};
+  if(S.stage==="studio") return {page:"studio", id:S.entryId};
+  if(S.stage==="busy") return {page:"busy", run:aiRun};
+  return {page:S.stage};
+}
+const samePage=(a,b)=>Boolean(a&&b) && a.page===b.page && a.id===b.id && a.run===b.run;
+function writePage(method, e){
+  const hash = e.page==="settings" ? "#settings" : e.page==="library" ? "#library"
+    : e.page==="studio" && e.id ? "#addon/"+encodeURIComponent(e.id) : "";
+  history[method](e, "", location.pathname+location.search+hash);
+}
+function trackPage(y=window.scrollY){
+  if(returning) return;
+  const now=pageNow();
+  if(samePage(now,here)) return;
+  /* What the AI's answer opens takes the place of the spinner. */
+  if(!here || (here.page==="busy" && now.page!=="settings")) writePage("replaceState", now);
+  else{
+    writePage("replaceState", {...here, y});     // where to come back to
+    now.opened=true;
+    writePage("pushState", now);
+  }
+  here=now;
+}
+
+function pageFromAddress(){
+  const { hash }=location;
+  if(hash==="#settings") return {page:"settings"};
+  if(hash==="#library") return {page:"library"};
+  if(hash.startsWith("#addon/")) try{ return {page:"studio", id:decodeURIComponent(hash.slice(7))}; }catch{}
+  return {page:"kind"};
+}
+
+/* Show the page of a history entry, on Back, Forward and a reload. */
+async function showPage(e){
+  const n=++returns;
+  returning=n;
+  here=e;
+  showError("");
+  try{
+    if(e.page==="settings"){ openSettings(); return; }
+    if(e.page!=="busy"){
+      flushSave();
+      aiRun++;                                  // leaving the spinner drops its answer
+      if(e.page==="library"){
+        const list=await listEntries().catch(()=>[]);
+        if(n!==returns) return;
+        S.library=list; S.confirmDelete=null; S.stage="library";
+      }else if(e.page==="studio" && !(S.spec && S.entryId===e.id)){
+        const row=await getEntry(e.id).catch(()=>null);
+        if(n!==returns) return;
+        if(row) restoreEntry(row); else S.stage="kind";   // deleted since
+      }else S.stage=e.page;
+    }
+    closeSettings();
+  }finally{ if(n===returns) returning=0; }
+  /* Not the page asked for when an add-on is gone, or the AI finished behind
+     Settings: the entry becomes the page that is shown. */
+  const now=pageNow();
+  if(!samePage(now,here)){ here={...now, opened:e.opened}; writePage("replaceState", here); }
+  render();
+  window.scrollTo(0, e.y||0);
+}
+
+window.addEventListener("popstate", ev=>{
+  if(location.hash.startsWith("#setup=")) return;        // openSetupLink handles it
+  const e=ev.state?.page ? ev.state : pageFromAddress();
+  /* Pass over a spinner that was left, and a second copy of the page on screen. */
+  if((e.page==="busy" && e.run!==aiRun) || samePage(e,here)) return history.back();
+  showPage(e);
+});
 
 /* The header's current page: Settings while it is open, Your add-ons on the
    library, Make for every step of the making flow. */
@@ -1647,14 +1738,14 @@ function startOver(){
   Object.assign(S,{stage:"kind",spec:null,desc:"",saved:"",showEditor:false,frames:[],entryId:null,created:null,artError:""});
   showError(""); render();
 }
-$("#settingsBtn").addEventListener("click", ()=>{ settingsOpen() ? closeSettings() : openSettings(); });
-$("#closeSettings").addEventListener("click", closeSettings);
+$("#settingsBtn").addEventListener("click", ()=>{ settingsOpen() ? leaveSettings() : openSettings(); });
+$("#closeSettings").addEventListener("click", leaveSettings);
 $("#libraryBtn").addEventListener("click", ()=>{ if(settingsOpen()) closeSettings(); openLibrary(); });
 /* Make goes back to the start. While the AI is working it only closes
    Settings: the answer that lands would otherwise reopen a step left behind. */
 $("#makeBtn").addEventListener("click", ()=>{
   if(settingsOpen()) closeSettings();
-  if(S.stage!=="busy") startOver();
+  if(S.stage!=="busy") startOver(); else trackPage();
   window.scrollTo(0,0);
 });
 $("#brandBtn").addEventListener("click", async ()=>{
@@ -1695,14 +1786,17 @@ async function openLibrary(){
    in S.artError instead, which is what the paint step reports and what "Draw it
    again" clears. */
 async function drawTexture(spec){
+  const run=aiRun;
   try{
     const art = await ask(ART_PROMPT(spec.kind, spec.name, S.desc));
+    if(run!==aiRun) return false;   // Back was pressed meanwhile
     const pal = Array.isArray(art.palette)&&art.palette.length ? art.palette.slice(0,16) : S.palette;
     let px = Array.isArray(art.pixels) ? art.pixels.slice(0,16).map(r=>String(r).slice(0,16).padEnd(16,".")) : [];
     while(px.length<16) px.push(".".repeat(16));
     S.palette = pal; S.frames=[px]; S.artError=""; S.handle="bl";
     return true;
   }catch(e){
+    if(run!==aiRun) return false;
     S.frames=[fallbackFrame()]; S.handle="bl";
     S.artError = e.message || "The drawing step failed.";
     return false;
@@ -1713,9 +1807,10 @@ async function drawTexture(spec){
    sliders and the library entry all stay as they are. */
 async function redrawTexture(){
   showError("");
-  const was = S.stage;
+  const was = S.stage, run = ++aiRun;
   S.stage="busy"; S.busyMsg="Drawing the texture…"; render();
   await drawTexture(S.spec);
+  if(run!==aiRun) return;
   S.frameIdx=0; S.brush=0; S.erasing=false;
   S.stage=was;
   touch();          // the new texture belongs to the same saved add-on
@@ -1725,6 +1820,7 @@ async function redrawTexture(){
 /* Re-run the AI on a saved add-on's description. The result becomes a NEW
    add-on, so the one you already painted is never overwritten. */
 function rerunEntry(e){
+  flushSave();
   S.desc = e.desc || "";
   S.kindHint = e.kindHint || "auto";
   S.entryId = null;   // runCheck() opens a fresh row
@@ -1733,10 +1829,13 @@ function rerunEntry(e){
 
 async function runCheck(){
   showError("");
+  const run = ++aiRun;
+  S.entryId=null;     // the add-on open before, if any, keeps its own row
   S.saved=""; S.fileLink=null;
   S.stage="busy"; S.busyMsg="Checking your idea against what Bedrock can do…"; render();
   try{
     const spec = await ask(SPEC_PROMPT(S.desc, S.kindHint));
+    if(run!==aiRun) return;   // Back was pressed meanwhile
     if(!spec.kind || !spec.identifier) throw new Error("The plan came back incomplete. Try describing it again.");
     spec.identifier = String(spec.identifier).toLowerCase().replace(/[^a-z0-9_]/g,"_").slice(0,30) || "my_creation";
     spec.options = Array.isArray(spec.options) ? spec.options : [];
@@ -1749,10 +1848,12 @@ async function runCheck(){
 
     S.busyMsg="Drawing the texture…"; render();
     await drawTexture(spec);
+    if(run!==aiRun) return;
     S.frameIdx=0; S.brush=0; S.erasing=false; S.animate=false; S.showEditor=false;
     S.stage="studio";
     await startEntry();   // saved from the moment it exists, not on request
   }catch(e){
+    if(run!==aiRun) return;
     showError(e.message||"Something went wrong.", e.detail);
     S.stage="describe";
     if(e.settings) openSettings();   // nothing to fix on the flow itself
@@ -1885,6 +1986,7 @@ const DEFAULT_PROPS = {
    ============================================================ */
 function render(){
   syncNav();
+  trackPage();
   const app=$("#app");
   app.textContent="";
 
@@ -2277,14 +2379,19 @@ if((localStorage.getItem("af_key")||"").startsWith("sk-ant-")) localStorage.remo
 function openSetupLink(){
   const { hash } = location;
   if(!hash.startsWith("#setup=")) return false;
-  history.replaceState(null, "", location.pathname+location.search);   // it holds the key
+  /* Takes the link, which holds the key, out of the address. */
+  here={page:"settings"}; writePage("replaceState", here);
   openSettings();
   geminiSettings.useLink(hash);
   return true;
 }
 window.addEventListener("hashchange", openSetupLink);
 
-if(!openSetupLink() && !G.loadKey("addonaut")) openSettings();   // first run: the key is the only thing to do
+history.scrollRestoration="manual";      // showPage() puts the page back where it was
+if(!openSetupLink()){
+  if(!G.loadKey("addonaut")) openSettings();   // first run: the key is the only thing to do
+  else{ const e=pageFromAddress(); writePage("replaceState", e); showPage(e); }
+}
 render();
 
 // gentle logo animation

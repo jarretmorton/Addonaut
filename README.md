@@ -29,6 +29,10 @@ save a real `.mcaddon`
 Everything you make is kept in **your add-ons** (the shelf button in the header) automatically, so
 you can come back and keep working on it later.
 
+**Back** (the phone's button or the browser's) goes to the page before. Going back
+while the AI is working cancels that run. Settings, your add-ons and each add-on
+have their own address, so a reload stays there.
+
 Two AI calls per run: one plans the add-on (kind, name, identifier, properties,
 suggested options), one designs the texture. If the texture call fails, you get
 a placeholder pattern to paint over and the run continues — the paint step says
