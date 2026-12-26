@@ -192,6 +192,12 @@ uploaded. The app also asks the browser to treat that storage as persistent,
 which matters most in Safari, where script-writable storage can otherwise be
 evicted after about a week without a visit. It is a request, not a guarantee.
 
+**Settings → Library backup** saves every add-on to one file. **Restore from
+backup** adds the ones that aren't on this device, after asking, and leaves the
+rest alone, so the same file also moves your add-ons to another device. It never
+holds your key. The block is [`backup.js`](backup.js), the same file as in
+DinnerCart and Rock ID: change it in one repo, then copy it to the other two.
+
 If IndexedDB is unavailable — private mode, a blocked origin — the library shows
 its empty state and the rest of the app carries on working. Nothing about making
 an add-on depends on it.
@@ -243,7 +249,7 @@ route: an API may reject a request whose `Origin` is `null`.
 `APP_VERSION`, at the top of the script in [`index.html`](index.html), is shown
 in the header. Bump it on release.
 
-The **gear** in the header opens Settings, which starts with Appearance (Light, Dark or System, kept per device; Dark until you pick), then the Gemini section and, folded at the bottom, About (the version and the Minecraft disclaimer). The pickaxe (**Make**)
+The **gear** in the header opens Settings, which starts with Appearance (Light, Dark or System, kept per device; Dark until you pick), then the Gemini section, Library backup and, folded at the bottom, About (the version and the Minecraft disclaimer). The pickaxe (**Make**)
 goes back to the start, and tapping the icon, name or version reloads the app,
 which is how a new version arrives.
 
