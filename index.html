@@ -176,7 +176,7 @@
   .test-out details{margin:2px 0 0 1.6em;color:var(--dim)}
   .test-out summary,.advanced summary{cursor:pointer;padding:12px 0}
   .test-out code{white-space:pre-wrap;word-break:break-word;font-size:12px}
-  .advanced{margin-top:16px;padding-top:4px;border-top:2px solid var(--line)}
+  .advanced{margin-top:16px}
   /* Settings → Gemini, built by gemini.js (mountSettings). */
   .gemini-head{margin:0 0 8px;font-size:18px}
   .gemini-block .field-label{display:block;margin:16px 0 8px;font-size:13.5px;color:var(--dim)}
@@ -288,8 +288,8 @@
            DinnerCart, Rock ID and Addonaut. -->
       <div id="geminiSettings"></div>
 
-      <div style="margin-top:16px;padding-top:16px;border-top:2px solid var(--line)">
-        <button id="closeSettings" class="b-gold">Done</button>
+      <div style="margin-top:16px">
+        <button id="closeSettings" class="b-gold">Start</button>
       </div>
 
       <!-- About is always last in Settings, folded. -->
@@ -345,7 +345,7 @@ const S = {
 };
 
 /* Version — single source of truth, shown in the header. Bump on release. */
-const APP_VERSION = "0.15.1";
+const APP_VERSION = "0.15.2";
 
 const activeModel = () => G.loadModel("addonaut");
 
