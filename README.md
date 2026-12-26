@@ -29,6 +29,10 @@ save a real `.mcaddon`
 Everything you make is kept in your **library** (the shelf button in the header) automatically, so
 you can come back and keep working on it later.
 
+**Back** (the phone's button or the browser's) goes to the page before. Going back
+while the AI is working cancels that run. Settings, your add-ons and each add-on
+have their own address, so a reload stays there.
+
 Two AI calls per run: one plans the add-on (kind, name, identifier, properties,
 suggested options), one designs the texture. If the texture call fails, you get
 a placeholder pattern to paint over and the run continues — the paint step says
@@ -241,6 +245,10 @@ Opening `index.html` straight from disk works for the UI too (everything is
 inline — no ES modules, no local `fetch`), but a local server is the reliable
 route: an API may reject a request whose `Origin` is `null`.
 
+`npm test` runs a few small checks (Node 22 or later, nothing to install). They run
+on GitHub on every push too, along with a check that the files shared with the
+other Gemini apps are still identical.
+
 ## Configuration
 
 `APP_VERSION`, at the top of the script in [`index.html`](index.html), is shown
@@ -339,12 +347,15 @@ browser has cached for the origin.
 ```
 index.html            the app — markup, styles and script
 gemini.js             Gemini client shared with DinnerCart and RockID: key, model, errors, Test
+backup.js             Settings → Library backup, shared with DinnerCart and RockID
 icon.svg              the app icon, and the resting mark in the header
 favicon-32.png        tab icon for browsers that ignore SVG favicons
 apple-touch-icon.png  180×180 iOS home-screen icon, full bleed
 icon-android-*.png    192 and 512px Android icons, for the manifest
 manifest.webmanifest  makes the app installable; its scope is this folder
 scripts/android-icons.mjs  renders the Android icons from icon.svg
+scripts/check-shared.mjs   compares gemini.js and backup.js with the other apps' copies
+test/app.test.js      small checks: versions match, the script parses, files exist
 ```
 
 Inside, the script is sectioned in the order it runs: state, ZIP writer,
