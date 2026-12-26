@@ -289,6 +289,9 @@ server); opening the file straight from disk won't load it.
 - **Copy link** copies a link that sets Addonaut up on another device: the
   key, and the model if it isn't the default, ride in the part after `#`, which
   browsers never send to a server.
+  Open it on the other device, or paste it into **Setup link** there and tap
+  **Use link** (an installed app has no address bar). It asks before replacing
+  a different key.
 - **Errors** say what to do: the daily limit and when it resets (midnight
   Pacific), a model with no free allowance, a refused key, an answer that ran
   out of room. Google's own words are under **Details**. A per-minute limit or
