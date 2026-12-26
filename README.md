@@ -193,8 +193,9 @@ which matters most in Safari, where script-writable storage can otherwise be
 evicted after about a week without a visit. It is a request, not a guarantee.
 
 **Settings → Library backup** saves every add-on to one file. **Restore from
-backup** adds the ones that aren't on this device, after asking, and leaves the
-rest alone, so the same file also moves your add-ons to another device. It never
+backup** puts the library back exactly as it was in the file: it says what comes
+back, what changes and what is deleted, asks, then does all of it or none. The
+same file also moves your add-ons to another device. It never
 holds your key. The block is [`backup.js`](backup.js), the same file as in
 DinnerCart and Rock ID: change it in one repo, then copy it to the other two.
 
