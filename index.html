@@ -84,7 +84,8 @@
   html,body{margin:0;padding:0}
   body{
     background:var(--bg); color:var(--bone); min-height:100vh;
-    font-family:Verdana,"DejaVu Sans",system-ui,sans-serif; font-size:var(--fs-md); line-height:1.5;
+    /* The device's own typeface, the same list as RockID, so the same size looks the same in both. */
+    font-family:ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size:var(--fs-md); line-height:1.5;
   }
   .wrap{max-width:792px;margin:0 auto;padding:12px 16px calc(48px + env(safe-area-inset-bottom))}
   h1{margin:0;line-height:1.1}
@@ -215,6 +216,7 @@
   .gemini-block .ask{margin-top:16px}
   .gemini-block .ask .key-actions{margin-top:0}
   .advanced summary{font-weight:700}
+  .gemini-block .advanced select + p{margin-top:8px}
   /* Settings: Appearance. */
   .theme-picker{display:flex;margin:12px 0 10px}
   .theme-picker button{flex:1;padding:3px 4px;box-shadow:none;background:var(--panel2);color:var(--bone);border:2px solid var(--line)}
@@ -339,7 +341,7 @@
       <div id="themePicker" class="theme-picker" role="group" aria-labelledby="appearanceTitle"></div>
       <p class="sm dim">System follows this device’s light or dark setting.</p>
       <!-- The Gemini section is built by gemini.js (mountSettings), the same in
-           DinnerCart, Rock ID and Addonaut. -->
+           DinnerCart, RockID and Addonaut. -->
       <div id="geminiSettings"></div>
 
       <div style="margin-top:16px">
@@ -347,7 +349,7 @@
       </div>
 
       <!-- Library backup is built by backup.js (mountBackup), the same in
-           DinnerCart, Rock ID and Addonaut. -->
+           DinnerCart, RockID and Addonaut. -->
       <div id="backupSettings"></div>
 
       <!-- About is always last in Settings, folded. -->
@@ -369,7 +371,7 @@
 <script type="module">
 /* The ?v= on both imports matches APP_VERSION, so an update never runs this page
    beside a cached old copy of them. */
-/* The Gemini client is gemini.js, shared with DinnerCart and Rock ID (the same
+/* The Gemini client is gemini.js, shared with DinnerCart and RockID (the same
    file in each repo): the key (one for all three), the model (Flash-Lite
    unless picked under Advanced), errors, Test and setup links. */
 import * as G from "./gemini.js?v=0.19.0";
@@ -1587,7 +1589,7 @@ function weaponScene(){
    8. SETTINGS PANEL WIRING
    ============================================================ */
 /* Settings → Gemini: built by gemini.js, the same block as in DinnerCart and
-   Rock ID. */
+   RockID. */
 const geminiSettings = G.mountSettings($("#geminiSettings"), {
   app: "addonaut",
   appName: "Addonaut",
@@ -1606,7 +1608,7 @@ const geminiSettings = G.mountSettings($("#geminiSettings"), {
 });
 
 /* Settings → Library backup: every add-on in one file. Built by backup.js, the
-   same block as in DinnerCart and Rock ID. */
+   same block as in DinnerCart and RockID. */
 const backupSettings = mountBackup($("#backupSettings"), {
   app: "addonaut",
   cls: {
@@ -1857,37 +1859,22 @@ function buildFile(){
 function saveFile(){
   showError(""); S.saved=""; S.fileLink=null;
   const f = buildFile(); if(!f) return;
-  downloadBlob(f.blob, f.name);
-  S.saved = `${f.name} saved. Open it and Minecraft will import both packs.`;
-  render();
-}
-
-/* Saving is what the share was for, so a refused share sheet saves instead of
-   dead-ending. Chrome on Android only shares file types on its own allowlist,
-   and .mcaddon is not one — it accepts the canShare() check and then rejects
-   the share itself with NotAllowedError. iOS, where the share sheet is the
-   easiest way to reach Minecraft, takes it fine. */
-function saveInsteadOfSharing(f){
-  downloadBlob(f.blob, f.name);
-  S.saved = `This browser's share sheet won't take .mcaddon files, so ${f.name} was saved to your downloads instead. Open it from there and Minecraft will import it.`;
-  render();
-}
-
-function shareFile(){
-  showError(""); S.saved="";
-  const f = buildFile(); if(!f) return;
-
+  const done = msg=>{ S.saved = msg; render(); };
+  const download = ()=>{
+    downloadBlob(f.blob, f.name);
+    done(`${f.name} saved. Open it and Minecraft will import both packs.`);
+  };
+  /* An app on an iPhone or iPad Home Screen has no downloads, so there the
+     file goes through the share sheet (Save to Files, or straight to
+     Minecraft), as the library backup does. */
   const file = new File([f.blob], f.name, {type:"application/octet-stream"});
-  if(!navigator.canShare || !navigator.canShare({files:[file]})){
-    saveInsteadOfSharing(f);
+  if(navigator.standalone===true && navigator.canShare && navigator.canShare({files:[file]})){
+    navigator.share({files:[file], title:f.name})
+      .then(()=>done(`${f.name} handed over. If you saved it to Files, tap it there and Minecraft will import both packs.`))
+      .catch(e=>{ if(!e || e.name!=="AbortError") download(); });   // closing the sheet does nothing
     return;
   }
-  navigator.share({files:[file], title:f.name})
-    .then(()=>{ S.saved=`Sent ${f.name}. Save it, then tap it to import.`; render(); })
-    .catch(e=>{
-      if(e && e.name==="AbortError") return;   // the player closed the sheet
-      saveInsteadOfSharing(f);
-    });
+  download();
 }
 
 function decide(opt, yes){
@@ -2274,7 +2261,6 @@ function render(){
     const save=el("div",{},
       el("div",{class:"row"},
         btn("Save add-on", saveFile, "big"),
-        btn("Send to another app", shareFile, "b-quiet big"),
         btn("Re-run the AI", ()=>rerunEntry({desc:S.desc, kindHint:S.kindHint}), "b-quiet big"),
         /* frames:[] on purpose — the header mark falls back to icon.svg once
            there's no texture to preview (see the logo block in render). */
@@ -2294,7 +2280,7 @@ function render(){
       ));
     }
     save.append(el("p",{class:"sm dim",style:"margin-top:16px"},
-      "Windows: double-click the file. Android or iPad: tap it in Files, or use Send to another app. If it gets renamed to .zip, rename it back to .mcaddon. Then turn both packs on in your world settings."));
+      "Windows: double-click the file. Android or iPad: tap it in Files. If it gets renamed to .zip, rename it back to .mcaddon. Then turn both packs on in your world settings."));
     app.append(panel("6","Save your add-on", save));
 
     /* delete: only for one that has a library row */

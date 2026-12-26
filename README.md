@@ -197,7 +197,7 @@ backup** puts the library back exactly as it was in the file: it says what comes
 back, what changes and what is deleted, asks, then does all of it or none. The
 same file also moves your add-ons to another device. It never
 holds your key. The block is [`backup.js`](backup.js), the same file as in
-DinnerCart and Rock ID: change it in one repo, then copy it to the other two.
+DinnerCart and RockID: change it in one repo, then copy it to the other two.
 
 If IndexedDB is unavailable — private mode, a blocked origin — the library shows
 its empty state and the rest of the app carries on working. Nothing about making
@@ -205,8 +205,7 @@ an add-on depends on it.
 
 ## Installing what you made
 
-1. **Save add-on** downloads `<identifier>.mcaddon`. On a phone or tablet,
-   **Send to another app** hands it to the share sheet instead.
+1. **Save add-on** downloads `<identifier>.mcaddon`.
 2. Open the file — Windows: double-click it; Android/iPad: tap it in Files.
    Minecraft imports both packs.
 3. Turn the behavior pack **and** the resource pack on in your world settings.
@@ -219,12 +218,9 @@ extension and save it as `.zip` — which Minecraft won't import. `octet-stream`
 has no canonical extension for the browser to enforce, so the `.mcaddon` name
 survives the download.
 
-**On Android, sharing falls back to saving.** Chrome only shares file types on
-its own allowlist, and `.mcaddon` isn't one of them — it passes `canShare()` and
-then rejects the share with `NotAllowedError`. Rather than dead-end, **Send to
-another app** saves the file to your downloads and says so; open it from there
-and Minecraft imports it as usual. iOS and iPadOS take the file fine, which is
-where the share sheet is the easier route anyway.
+**On an iPhone or iPad Home Screen, saving opens the share sheet.** An app
+opened from there has no downloads, so **Save add-on** offers Save to Files, or
+Minecraft itself, instead.
 
 ## Local development
 
@@ -258,7 +254,7 @@ which is how a new version arrives.
 ### Gemini: the key and the model
 
 The Gemini client is [`gemini.js`](gemini.js), the same file as in DinnerCart
-and Rock ID. Change it in one repo, then copy it to the other two. Because
+and RockID. Change it in one repo, then copy it to the other two. Because
 `index.html` imports it, the app has to be served (GitHub Pages, or any local
 server); opening the file straight from disk won't load it.
 
@@ -342,7 +338,7 @@ browser has cached for the origin.
 
 ```
 index.html            the app — markup, styles and script
-gemini.js             Gemini client shared with DinnerCart and Rock ID: key, model, errors, Test
+gemini.js             Gemini client shared with DinnerCart and RockID: key, model, errors, Test
 icon.svg              the app icon, and the resting mark in the header
 favicon-32.png        tab icon for browsers that ignore SVG favicons
 apple-touch-icon.png  180×180 iOS home-screen icon, full bleed
