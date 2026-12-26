@@ -26,7 +26,7 @@ pick a kind (or let the AI choose) → describe it → compatibility check, with
 anything unbuildable listed plainly → paint the texture → tune the behaviour →
 save a real `.mcaddon`
 
-Everything you make is kept in **your add-ons** (the shelf button in the header) automatically, so
+Everything you make is kept in your **library** (the shelf button in the header) automatically, so
 you can come back and keep working on it later.
 
 Two AI calls per run: one plans the add-on (kind, name, identifier, properties,
@@ -169,19 +169,19 @@ resource pack that depend on each other, so a single import turns on both:
 Everything is namespaced `custom:<identifier>`, and the identifier is
 lower-cased and stripped to `[a-z0-9_]` so it's always a legal Bedrock ID.
 
-## Your add-ons
+## Your library
 
-The shelf button (Your add-ons) in the header opens everything you've made. There is no "save"
+The shelf button (Library) in the header opens everything you've made. There is no "save"
 step: the moment a compatibility check succeeds you have an entry, and every
 edit after that — a painted pixel, a moved slider, an accepted option, an added
 animation frame — updates it. Writes are debounced, so painting a texture is one
 save at the end rather than one per pixel.
 
 Each card shows the texture, the name and kind, when you last touched it, and
-the description you originally typed. From there you can:
+the description you originally typed. Tap one to open it: the full studio comes
+back exactly as you left it, ready to repaint, re-tune and export again, with a
+link back to the library. From there you can also:
 
-- **Open it** — the full studio comes back exactly as you left it, ready to
-  repaint, re-tune and export again.
 - **Re-run the AI** — sends the saved description back to the model for a fresh
   plan and texture. The result is saved as a *new* add-on, so the one you
   already painted is never overwritten.
@@ -251,7 +251,7 @@ route: an API may reject a request whose `Origin` is `null`.
 in the header. Bump it on release, along with the matching `?v=` on the two
 imports just above it, so an update never runs beside a cached old file.
 
-The **gear** in the header opens Settings, which starts with Appearance (Light, Dark or System, kept per device; Dark until you pick), then the Gemini section, Library backup and, folded at the bottom, About (the version and the Minecraft disclaimer). The pickaxe (**Make**)
+The **gear** in the header opens Settings, which starts with Appearance (Light, Dark or System, kept per device; System until you pick), then the Gemini section, Library backup and, folded at the bottom, About (the version and the Minecraft disclaimer). The pickaxe (**Make**)
 goes back to the start, and tapping the icon, name or version reloads the app,
 which is how a new version arrives.
 
