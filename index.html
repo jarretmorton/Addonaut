@@ -201,6 +201,13 @@
   .theme-picker button:active{transform:none}
   .theme-picker button[aria-pressed="true"]{background:var(--gold);color:#0e1116;border-color:var(--ink)}
   #geminiSettings{margin-top:20px;padding-top:20px;border-top:2px solid var(--line)}
+  #backupSettings{margin-top:24px;padding-top:20px;border-top:2px solid var(--line)}
+  .backup-block p{margin:10px 0 0}
+  .backup-block p:empty,.backup-block [hidden]{display:none}
+  .backup-block .row{margin-top:16px;align-items:stretch;flex-wrap:nowrap}
+  .backup-block .row > *{flex:1 1 auto;padding:12px 8px}
+  .backup-block .note{margin-top:20px}
+  .backup-block .note p{margin:0}
   .about{margin-top:16px;padding-top:4px;border-top:2px solid var(--line)}
   .about summary{cursor:pointer;padding:12px 0;font-size:18px;font-weight:700}
   .err-detail{margin-top:8px}
@@ -292,6 +299,10 @@
         <button id="closeSettings" class="b-gold">Start</button>
       </div>
 
+      <!-- Library backup is built by backup.js (mountBackup), the same in
+           DinnerCart, Rock ID and Addonaut. -->
+      <div id="backupSettings"></div>
+
       <!-- About is always last in Settings, folded. -->
       <details class="about">
         <summary>About</summary>
@@ -311,6 +322,8 @@
    file in each repo): the key (one for all three), the model (Flash-Lite
    unless picked under Advanced), errors, Test and setup links. */
 import * as G from "./gemini.js";
+/* Settings → Library backup, shared the same way. */
+import { deviceLibrary, mountBackup, replaceStore } from "./backup.js";
 
 /* ============================================================
    1. STATE
@@ -345,7 +358,7 @@ const S = {
 };
 
 /* Version — single source of truth, shown in the header. Bump on release. */
-const APP_VERSION = "0.15.2";
+const APP_VERSION = "0.16.0";
 
 const activeModel = () => G.loadModel("addonaut");
 
@@ -408,7 +421,7 @@ let saveTimer = null;
 function touch(){
   if(!S.entryId) return;
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(()=>{ putEntry(snapshot()).catch(()=>{}); }, 600);
+  saveTimer = setTimeout(()=>{ saveTimer=null; putEntry(snapshot()).catch(()=>{}); }, 600);
 }
 
 /* Begin a new library row for the session that just entered the studio. */
@@ -1515,6 +1528,41 @@ const geminiSettings = G.mountSettings($("#geminiSettings"), {
   },
 });
 
+/* Settings → Library backup: every add-on in one file. Built by backup.js, the
+   same block as in DinnerCart and Rock ID. */
+const backupSettings = mountBackup($("#backupSettings"), {
+  app: "addonaut",
+  cls: {
+    section: "backup-block", heading: "gemini-head", intro: "sm dim", row: "row", save: "", go: "b-quiet",
+    drop: "b-red", quiet: "b-quiet", confirm: "note warn", message: "sm gold", hint: "sm dim",
+  },
+  intro: "Back up and restore every add-on you've made with one file.",
+  ...deviceLibrary({
+    key: "addons",
+    noun: "add-on",
+    list: async ()=>{ await flushSave(); return listEntries(); },   // with the edit still waiting to be saved
+    replace: items=>{
+      if(S.stage==="busy") throw new Error("The AI is still working on an add-on. Restore once it's done. Nothing was changed.");
+      return replaceStore(DB_NAME, STORE, items);
+    },
+    /* Only what would break the library screen or the studio: anything the app
+       itself saved has to come back, however odd the AI's answer was. */
+    valid: e => Boolean(e.spec) && typeof e.spec==="object" && typeof e.updated==="string"
+      && Array.isArray(e.palette) && Array.isArray(e.frames) && e.frames.every(Array.isArray),
+  }),
+  /* Settings can be open over the library or the studio. An add-on open there
+     is the version from before, and its next autosave would undo the restore,
+     so it's reopened as restored, or closed if the backup doesn't have it. */
+  onRestored: async ()=>{
+    clearTimeout(saveTimer); saveTimer=null;
+    const open=S.entryId; S.entryId=null;
+    if(S.stage==="library"){ S.library=await listEntries(); render(); return; }
+    if(!open) return;
+    const e=await getEntry(open);
+    if(e){ restoreEntry(e); render(); } else startOver();
+  },
+});
+
 /* Settings take over the page while they are open, so the making flow below
    never has a half-filled key form sitting on top of it. */
 function settingsOpen(){ return !$("#settings").classList.contains("hide"); }
@@ -1527,6 +1575,7 @@ function openSettings(){
   syncNav();
   window.scrollTo(0,0);
   geminiSettings.refresh();
+  backupSettings.refresh();
 }
 function closeSettings(){
   $("#settings").classList.add("hide");
