@@ -17,6 +17,15 @@ what people imagine, so instead of quietly generating something broken,
 Addonaut tells you up front which parts of your idea it can build and which it
 is leaving out.
 
+<p>
+  <img width="200" alt="The first step: pick a block, an item, food, a tool or weapon, a creature, or Not sure yet" src="docs/screenshots/start.png"/>
+  <img width="200" alt="Paint it: a green sword on the 16 by 16 grid, with the solid 3D shape below" src="docs/screenshots/paint.png"/>
+  <img width="200" alt="Tune the behavior: suggested options to accept or decline, and sliders for durability, damage and more" src="docs/screenshots/tune.png"/>
+  <img width="200" alt="Your library: a sword, a crystal block and a bread, each with its texture" src="docs/screenshots/library.png"/>
+</p>
+
+<sub>Sample add-ons.</sub>
+
 ## How it works
 
 pick a kind (or let the AI choose) → describe it → compatibility check, with
