@@ -1,26 +1,32 @@
 # Addonaut
 
-<img width="140" alt="Addonaut icon" src="icon.svg" style="width: 15%;"/>
+<img width="120" height="120" alt="Addonaut icon" src="icon.svg"/>
 
-A single-page web app that turns a plain-English idea into a real, installable
-Minecraft Bedrock add-on. Describe what you want, Addonaut checks it against
-what Bedrock can actually do, draws you a 16×16 texture you can repaint by hand,
-lets you tune the numbers, and exports a working `.mcaddon` file — all in the
-browser, with no build step and no server.
+**Make Minecraft addons**
 
 **[Open Addonaut →](https://jarretmorton.github.io/Addonaut/)** It runs in your browser,
-with your own free Gemini API key (see below).
+with your own free Gemini API key ([how to get one](#getting-a-free-gemini-api-key)).
+
+Addonaut turns a plain-English idea into a real, installable Minecraft Bedrock
+add-on. Describe what you want, and it checks the idea against what Bedrock can
+actually do, draws you a 16×16 texture you can repaint by hand, lets you tune
+the numbers, and exports a working `.mcaddon` file, all in the browser.
 
 The honest part is the compatibility check. Bedrock add-ons can't do most of
 what people imagine, so instead of quietly generating something broken,
 Addonaut tells you up front which parts of your idea it can build and which it
 is leaving out.
 
-**Bring your own key (BYOK).** The app runs entirely in your browser. You supply
-your own free Google Gemini API key; it is stored only on your device and sent
-straight to Google — never to any server of ours.
+<p>
+  <img width="200" alt="The first step: pick a block, an item, food, a tool or weapon, a creature, or Not sure yet" src="docs/screenshots/start.png"/>
+  <img width="200" alt="Paint it: a green sword on the 16 by 16 grid, with the solid 3D shape below" src="docs/screenshots/paint.png"/>
+  <img width="200" alt="Tune the behavior: suggested options to accept or decline, and sliders for durability, damage and more" src="docs/screenshots/tune.png"/>
+  <img width="200" alt="Your library: a sword, a crystal block and a bread, each with its texture" src="docs/screenshots/library.png"/>
+</p>
 
-## The flow
+<sub>Sample add-ons.</sub>
+
+## How it works
 
 pick a kind (or let the AI choose) → describe it → compatibility check, with
 anything unbuildable listed plainly → paint the texture → tune the behaviour →
@@ -173,6 +179,25 @@ resource pack that depend on each other, so a single import turns on both:
 Everything is namespaced `custom:<identifier>`, and the identifier is
 lower-cased and stripped to `[a-z0-9_]` so it's always a legal Bedrock ID.
 
+## Installing what you made
+
+1. **Save add-on** downloads `<identifier>.mcaddon`.
+2. Open the file — Windows: double-click it; Android/iPad: tap it in Files.
+   Minecraft imports both packs.
+3. Turn the behavior pack **and** the resource pack on in your world settings.
+
+If the download gets renamed to `.zip`, rename it back to `.mcaddon`.
+
+**Why the ZIP is typed `application/octet-stream`.** An `.mcaddon` is a ZIP, but
+labelling the blob `application/zip` made Chrome on Android enforce the matching
+extension and save it as `.zip` — which Minecraft won't import. `octet-stream`
+has no canonical extension for the browser to enforce, so the `.mcaddon` name
+survives the download.
+
+**On an iPhone or iPad Home Screen, saving opens the share sheet.** An app
+opened from there has no downloads, so **Save add-on** offers Save to Files, or
+Minecraft itself, instead.
+
 ## Your library
 
 The shelf button (Library) in the header opens everything you've made. There is no "save"
@@ -196,6 +221,47 @@ uploaded. The app also asks the browser to treat that storage as persistent,
 which matters most in Safari, where script-writable storage can otherwise be
 evicted after about a week without a visit. It is a request, not a guarantee.
 
+If IndexedDB is unavailable — private mode, a blocked origin — the library shows
+its empty state and the rest of the app carries on working. Nothing about making
+an add-on depends on it.
+
+## Add to your Home Screen
+
+- **iPhone or iPad (Safari):** Share → **Add to Home Screen**
+- **Android (Chrome or Edge):** ⋮ → **Add to Home screen**, or **Install app**
+
+It needs an internet connection, even when installed. On an iPhone or iPad the installed app may
+keep its own storage, so it may need its own key, and your library in Safari may
+not be in it. A [Library backup](#data-and-backup) moves it across.
+
+## Getting a free Gemini API key
+
+1. Go to <https://aistudio.google.com/apikey> and sign in with Google.
+2. Click **Create API key**.
+3. Copy the key (it starts with `AIza` or `AQ.`) and paste it into Settings (the gear).
+
+The free tier has daily quotas that reset at midnight Pacific, and is **not
+available in the EEA, UK, or Switzerland**.
+
+## Data and backup
+
+**Bring your own key (BYOK).** The app runs entirely in your browser. You supply
+your own free Gemini API key; it is stored only on your device and sent
+straight to Google, never to any server of ours.
+
+- Your key lives only in `localStorage` on your device and is sent **only** via
+  the `x-goog-api-key` request header — never as a URL parameter, never logged.
+- Only your typed description is sent to the model. Textures you paint, the
+  properties you tune, and the `.mcaddon` are all built locally — the ZIP is
+  assembled in the browser and never uploaded.
+- Google is the only host the app talks to.
+- Saved add-ons live in this browser's `IndexedDB`, on your device only. They
+  are never uploaded, and deleting one from the library removes it for good.
+- No accounts, no analytics, no server. The page is static files.
+- A key in `localStorage` is readable by any script running on this page. That
+  is the trade a serverless BYOK app makes, so prefer a free key you can revoke
+  and rotate over one with billing attached.
+
 **Settings → Library backup** saves every add-on to one file. **Restore from
 backup** puts the library back exactly as it was in the file: it says what comes
 back, what changes and what is deleted, asks, then does all of it or none. The
@@ -203,32 +269,9 @@ same file also moves your add-ons to another device. It never
 holds your key. The block is [`backup.js`](backup.js), the same file as in
 DinnerCart and RockID: change it in one repo, then copy it to the other two.
 
-If IndexedDB is unavailable — private mode, a blocked origin — the library shows
-its empty state and the rest of the app carries on working. Nothing about making
-an add-on depends on it.
-
-## Installing what you made
-
-1. **Save add-on** downloads `<identifier>.mcaddon`.
-2. Open the file — Windows: double-click it; Android/iPad: tap it in Files.
-   Minecraft imports both packs.
-3. Turn the behavior pack **and** the resource pack on in your world settings.
-
-If the download gets renamed to `.zip`, rename it back to `.mcaddon`.
-
-**Why the ZIP is typed `application/octet-stream`.** An `.mcaddon` is a ZIP, but
-labelling the blob `application/zip` made Chrome on Android enforce the matching
-extension and save it as `.zip` — which Minecraft won't import. `octet-stream`
-has no canonical extension for the browser to enforce, so the `.mcaddon` name
-survives the download.
-
-**On an iPhone or iPad Home Screen, saving opens the share sheet.** An app
-opened from there has no downloads, so **Save add-on** offers Save to Files, or
-Minecraft itself, instead.
-
 ## Local development
 
-One HTML file plus three icon assets. No build step, no dependencies. Serve
+A page, two shared scripts and the icons. No build step, no dependencies. Serve
 the folder with any static file server:
 
 ```bash
@@ -241,9 +284,8 @@ npx serve .
 
 Then open <http://localhost:4173>.
 
-Opening `index.html` straight from disk works for the UI too (everything is
-inline — no ES modules, no local `fetch`), but a local server is the reliable
-route: an API may reject a request whose `Origin` is `null`.
+Opening `index.html` straight from disk won't work, because it imports
+`gemini.js` and `backup.js` as ES modules.
 
 `npm test` runs a few small checks (Node 22 or later, nothing to install). They run
 on GitHub on every push too, along with a check that the files shared with the
@@ -262,9 +304,7 @@ which is how a new version arrives.
 ### Gemini: the key and the model
 
 The Gemini client is [`gemini.js`](gemini.js), the same file as in DinnerCart
-and RockID. Change it in one repo, then copy it to the other two. Because
-`index.html` imports it, the app has to be served (GitHub Pages, or any local
-server); opening the file straight from disk won't load it.
+and RockID. Change it in one repo, then copy it to the other two.
 
 - **One key for all three apps.** They share one site
   (`jarretmorton.github.io`), so they share the browser's storage, and the key
@@ -305,42 +345,6 @@ server); opening the file straight from disk won't load it.
 Addonaut briefly offered Anthropic as a second provider. It doesn't any more, so
 boot clears what that left behind: the old `af_provider` flag and a saved
 Anthropic key, which must never be posted to Google's endpoint.
-
-## Getting a free Gemini API key
-
-1. Go to <https://aistudio.google.com/apikey> and sign in with Google.
-2. Click **Create API key**.
-3. Copy the key (it starts with `AIza` or `AQ.`) and paste it into Settings (the gear).
-
-The free tier has daily quotas that reset at midnight Pacific, and is **not
-available in the EEA, UK, or Switzerland**.
-
-## Privacy & security
-
-- Your key lives only in `localStorage` on your device and is sent **only** via
-  the `x-goog-api-key` request header — never as a URL parameter, never logged.
-- Only your typed description is sent to the model. Textures you paint, the
-  properties you tune, and the `.mcaddon` are all built locally — the ZIP is
-  assembled in the browser and never uploaded.
-- Google is the only host the app talks to.
-- Saved add-ons live in this browser's `IndexedDB`, on your device only. They
-  are never uploaded, and deleting one from the library removes it for good.
-- No accounts, no analytics, no server. The page is static files.
-- A key in `localStorage` is readable by any script running on this page. That
-  is the trade a serverless BYOK app makes, so prefer a free key you can revoke
-  and rotate over one with billing attached.
-
-## Deploy to GitHub Pages
-
-No build step — just publish the folder. The icons must ship alongside
-`index.html`; without them a GitHub Pages URL falls back to whatever icon the
-browser has cached for the origin.
-
-1. Push this folder to a GitHub repo.
-2. Repo **Settings → Pages**.
-3. Under **Build and deployment**, set **Source: Deploy from a branch**, pick
-   your branch (e.g. `main`) and folder `/ (root)`, and save.
-4. Your app is live at `https://<user>.github.io/<repo>/` a minute or two later.
 
 ## Project structure
 
@@ -395,14 +399,30 @@ to the texture, so the header mark cannot drift from the favicon. That swap is
 the only thing the icon does in the app — `fallbackFrame()` is unrelated, and
 still exists to give you a pattern to paint over when the texture call fails.
 
+## Deploy to GitHub Pages
+
+No build step — just publish the folder. The icons must ship alongside
+`index.html`; without them a GitHub Pages URL falls back to whatever icon the
+browser has cached for the origin.
+
+1. Push this folder to a GitHub repo.
+2. Repo **Settings → Pages**.
+3. Under **Build and deployment**, set **Source: Deploy from a branch**, pick
+   your branch (e.g. `main`) and folder `/ (root)`, and save.
+4. Your app is live at `https://<user>.github.io/<repo>/` a minute or two later.
+
 ## Non-goals
 
 No accounts, no server, no remote database, no build tooling, no frameworks, no
-offline/PWA. (Saved add-ons live in a local, on-device library — see above.)
+offline use. (Saved add-ons live in a local, on-device library — see above.)
 Addonaut generates the six things Bedrock makes easy and is honest about the
 rest; it is not a full add-on IDE.
 
----
+## Credits
 
 Addonaut is not an official Minecraft product. Not approved by or associated
 with Mojang or Microsoft. Minecraft is a trademark of Mojang Synergies AB.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
