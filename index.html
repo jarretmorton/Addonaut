@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Addonaut — add-on maker for Minecraft Bedrock</title>
 <meta name="description" content="Make Minecraft addons">
 <meta name="theme-color" content="#22272e">
@@ -83,7 +83,7 @@
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
   body{
-    background:var(--bg); color:var(--bone); min-height:100vh;
+    background:var(--bg); color:var(--bone);
     /* The device's own typeface, the same list as RockID, so the same size looks the same in both. */
     font-family:ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size:var(--fs-md); line-height:1.5;
   }
@@ -313,10 +313,11 @@
      like the other apps. Phones keep the browser's own scrolling, so its address
      bar still slides away. scroller() finds whichever one scrolls. */
   @media(hover:hover) and (pointer:fine){
-    body{display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:0;overflow:hidden}
+    body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
     .head{flex-shrink:0}
-    /* The scrollbar's 8px come off the right, so the column stays under the banner's. */
-    #page{flex:1;min-height:0;overflow-y:scroll;padding-left:8px}
+    /* The scrollbar shows only when there is more to see. Its 8px are kept free on the
+       right either way, so the column stays under the banner's. */
+    #page{flex:1;min-height:0;overflow-y:auto;scrollbar-gutter:stable;padding-left:8px}
     #page:focus{outline:none}
     #saveError{top:8px}
     ::-webkit-scrollbar{width:8px;height:8px}
@@ -425,9 +426,9 @@
 /* The Gemini client is gemini.js, shared with DinnerCart and RockID (the same
    file in each repo): the key (one for all three), the model (Flash-Lite
    unless picked under Advanced), errors, Test and setup links. */
-import * as G from "./gemini.js?v=0.21.0";
+import * as G from "./gemini.js?v=0.21.1";
 /* Settings → Library backup, shared the same way. */
-import { deviceLibrary, mountBackup, replaceStore } from "./backup.js?v=0.21.0";
+import { deviceLibrary, mountBackup, replaceStore } from "./backup.js?v=0.21.1";
 
 /* ============================================================
    1. STATE
@@ -465,7 +466,7 @@ const S = {
 
 /* Version — single source of truth, shown in the header. Bump on release, along
    with the ?v= on the two imports at the top of this script. */
-const APP_VERSION = "0.21.0";
+const APP_VERSION = "0.21.1";
 
 const activeModel = () => G.loadModel("addonaut");
 
@@ -1217,6 +1218,8 @@ It CANNOT do: hand-sculpted 3D models (a tool or ranged weapon is extruded into 
 Player's request: "${desc}"
 ${hint && hint!=="auto" ? `They chose the kind: ${hint}` : "Pick the best kind yourself."}
 
+If the request leaves the idea to you, such as "Surprise me", invent one fun, specific add-on this generator can fully build, a different sort of thing each time, and set compatible:true. The verdict then says what you came up with and what it looks like.
+
 Reply with ONLY a JSON object, no markdown fence, no preamble:
 {
  "compatible": true or false,
@@ -1696,7 +1699,7 @@ const backupSettings = mountBackup($("#backupSettings"), {
 /* Settings take over the page while they are open, so the making flow below
    never has a half-filled key form sitting on top of it. */
 /* With a mouse only #page scrolls; on a phone the whole window does. */
-const scroller = () => getComputedStyle($("#page")).overflowY==="scroll" ? $("#page") : window;
+const scroller = () => getComputedStyle($("#page")).overflowY==="auto" ? $("#page") : window;
 const scrolledTo = () => scroller()===window ? window.scrollY : $("#page").scrollTop;
 function toTop(){
   scroller().scrollTo(0,0);
@@ -1870,24 +1873,24 @@ $("#brandBtn").addEventListener("click", async ()=>{
 /* ============================================================
    9. ACTIONS
    ============================================================ */
-/* id, name, hint, and an example of that kind: the description box shows it, and
-   tapping "Tell me about your add-on" fills it in. Only things the generator can
-   really build (see SPEC_PROMPT). */
+/* id, name, hint, an example of that kind and its word for the next page's heading:
+   the description box shows the example, and tapping "Tell me about your block"
+   fills it in. Only things the generator can really build (see SPEC_PROMPT). */
 const KINDS = [
   ["block","A block","Something you place and mine",
-    "A glowing purple crystal block that's slippery like ice and lights up caves"],
+    "A glowing purple crystal block that's slippery like ice and lights up caves", "block"],
   ["item","An item","Sits in your inventory",
-    "A shiny silver coin with a star on it that stacks up to 64"],
+    "A shiny silver coin with a star on it that stacks up to 64", "item"],
   ["food","Food","Something you can eat",
-    "A honey cupcake with pink frosting that you can eat even when you're full"],
+    "A honey cupcake with pink frosting that you can eat even when you're full", "food"],
   ["tool","A tool or melee weapon","Swung by hand — damage, durability, potion effects",
-    "An icicle sword that slows down whatever it hits"],
+    "An icicle sword that slows down whatever it hits", "tool or weapon"],
   ["ranged","A ranged weapon","Fires a projectile — a gun or a bow",
-    "A slime blaster that shoots fast green blobs in a straight line"],
+    "A slime blaster that shoots fast green blobs in a straight line", "ranged weapon"],
   ["mob","A creature","Cube-shaped, walks around",
-    "A friendly little pumpkin creature that wanders around slowly"],
+    "A friendly little pumpkin creature that wanders around slowly", "creature"],
   ["auto","Not sure yet","Let the AI decide from your idea",
-    "Something spooky and green for exploring caves at night"]
+    "Surprise me", "add‑on"]
 ];
 
 const shortDate = iso => {
@@ -1914,7 +1917,9 @@ async function openLibrary(){
 async function drawTexture(spec){
   const run=aiRun;
   try{
-    const art = await ask(ART_PROMPT(spec.kind, spec.name, S.desc));
+    /* "Surprise me" says nothing about looks; the plan's own words do. */
+    const looks = /^\W*surprise me\W*$/i.test(S.desc) && spec.verdict || S.desc;
+    const art = await ask(ART_PROMPT(spec.kind, spec.name, looks));
     if(run!==aiRun) return false;   // Back was pressed meanwhile
     const pal = Array.isArray(art.palette)&&art.palette.length ? art.palette.slice(0,16) : S.palette;
     let px = Array.isArray(art.pixels) ? art.pixels.slice(0,16).map(r=>String(r).slice(0,16).padEnd(16,".")) : [];
@@ -2159,8 +2164,8 @@ function render(){
   }
 
   if(S.stage==="describe"){
-    const example=(KINDS.find(k=>k[0]===S.kindHint)||KINDS.at(-1))[3];
-    const ta=el("textarea",{rows:4, placeholder:example, "aria-label":"Describe your add-on"});
+    const [,,,example,noun]=KINDS.find(k=>k[0]===S.kindHint)||KINDS.at(-1);
+    const ta=el("textarea",{rows:4, placeholder:example, "aria-label":"Describe your "+noun});
     ta.value=S.desc;
     /* A new idea, so an add-on gone Back from is no longer the one in hand. */
     const changed=()=>{ S.desc=ta.value; S.entryId=null; go.disabled = S.desc.trim().length<4; };
@@ -2169,7 +2174,7 @@ function render(){
     go.disabled = S.desc.trim().length<4;
     /* Tapping the heading fills in the example, as "What sounds good?" does in DinnerCart. */
     const title=el("button",{class:"b-suggest",type:"button",title:"Tap to use the example",
-      onclick:()=>{ ta.value=example; changed(); ta.focus(); }},"Tell me about your add‑on");
+      onclick:()=>{ ta.value=example; changed(); ta.focus(); }},"Tell me about your "+noun);
     app.append(panel("2",title,
       ta,
       el("div",{class:"row",style:"margin-top:16px"}, go, btn("Back",()=>backTo("kind",()=>{S.stage="kind";render();}),"b-quiet big"))
