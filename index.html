@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<!-- No viewport-fit=cover: with it, an installed app on Android can come out taller than the
+     screen, so the end of a page sits behind the navigation bar. -->
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>Addonaut — add-on maker for Minecraft Bedrock</title>
 <meta name="description" content="Make Minecraft addons">
 <meta name="theme-color" content="#22272e">
@@ -312,7 +314,7 @@
   #saveError{position:sticky;top:8px;z-index:5;margin-bottom:16px}
   /* Only the page under the banner scrolls, on every device, like the other apps:
      pulled past its end, it bounces and the banner stays still. */
-  body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+  body{display:flex;flex-direction:column;height:100vh;height:100svh;overflow:hidden}
   .head{flex-shrink:0}
   #page{flex:1;min-height:0;overflow-y:auto}
   #page:focus{outline:none}
@@ -427,9 +429,9 @@
 /* The Gemini client is gemini.js, shared with DinnerCart and RockID (the same
    file in each repo): the key (one for all three), the model (Flash-Lite
    unless picked under Advanced), errors, Test and setup links. */
-import * as G from "./gemini.js?v=0.21.3";
+import * as G from "./gemini.js?v=0.21.5";
 /* Settings → Library backup, shared the same way. */
-import { deviceLibrary, mountBackup, replaceStore } from "./backup.js?v=0.21.3";
+import { deviceLibrary, mountBackup, replaceStore } from "./backup.js?v=0.21.5";
 
 /* ============================================================
    1. STATE
@@ -467,7 +469,7 @@ const S = {
 
 /* Version — single source of truth, shown in the header. Bump on release, along
    with the ?v= on the two imports at the top of this script. */
-const APP_VERSION = "0.21.3";
+const APP_VERSION = "0.21.5";
 
 const activeModel = () => G.loadModel("addonaut");
 
