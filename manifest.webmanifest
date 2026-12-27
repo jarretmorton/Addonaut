@@ -1,7 +1,7 @@
 {
   "name": "Addonaut",
   "short_name": "Addonaut",
-  "description": "Explore and make Minecraft addons",
+  "description": "Make Minecraft addons",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
