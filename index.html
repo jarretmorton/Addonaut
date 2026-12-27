@@ -127,6 +127,8 @@
   .ver:empty{display:none}
 
   .panel{border:2px solid var(--line);background:var(--panel);box-shadow:4px 4px 0 0 var(--ink);margin-bottom:24px}
+  /* Deleting sits under the last panel: the same room below it as below a panel. */
+  #deleteBtn:last-child,#deleteAsk:last-child,#app > .note.err:last-child{margin-bottom:24px;scroll-margin-bottom:24px}
   .panel > header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:2px solid var(--line);background:var(--panel2)}
   .step{width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:var(--fs-md);background:var(--gold);color:var(--ink);flex:0 0 auto}
   .body{padding:20px}
@@ -426,9 +428,9 @@
 /* The Gemini client is gemini.js, shared with DinnerCart and RockID (the same
    file in each repo): the key (one for all three), the model (Flash-Lite
    unless picked under Advanced), errors, Test and setup links. */
-import * as G from "./gemini.js?v=0.21.1";
+import * as G from "./gemini.js?v=0.21.2";
 /* Settings → Library backup, shared the same way. */
-import { deviceLibrary, mountBackup, replaceStore } from "./backup.js?v=0.21.1";
+import { deviceLibrary, mountBackup, replaceStore } from "./backup.js?v=0.21.2";
 
 /* ============================================================
    1. STATE
@@ -466,7 +468,7 @@ const S = {
 
 /* Version — single source of truth, shown in the header. Bump on release, along
    with the ?v= on the two imports at the top of this script. */
-const APP_VERSION = "0.21.1";
+const APP_VERSION = "0.21.2";
 
 const activeModel = () => G.loadModel("addonaut");
 
