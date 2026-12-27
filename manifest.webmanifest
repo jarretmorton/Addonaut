@@ -1,7 +1,7 @@
 {
   "name": "Addonaut",
   "short_name": "Addonaut",
-  "description": "Describe a Minecraft Bedrock add-on, check it works, paint the texture, export a real .mcaddon.",
+  "description": "Explore and make Minecraft addons",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

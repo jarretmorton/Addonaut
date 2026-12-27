@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Addonaut — add-on maker for Minecraft Bedrock</title>
-<meta name="description" content="Describe a Minecraft Bedrock add-on, check it works, paint the texture, export a real .mcaddon.">
+<meta name="description" content="Explore and make Minecraft addons">
 <meta name="theme-color" content="#22272e">
 <!--
   App icon: an astronaut helmet whose maroon faceplate reflects the block you
@@ -68,7 +68,7 @@
        write a new number: these are the only text and button sizes. */
     --fs-xs:.6875rem; --fs-sm:.75rem; --fs-md:.875rem; --fs-lg:1rem; --fs-xl:1.25rem; --fs-2xl:1.5rem; /* 11 12 14 16 20 24 */
     --btn-sm:28px; --btn-md:36px; --btn-lg:44px;
-    --head:70px; /* the banner's height: 44 + 2 x 12 + its 2px line */
+    --head:58px; /* the banner's height: 12 + 36 + 8 + its 2px line */
     color-scheme:dark;
   }
   /* data-theme is always the theme shown: see the script in <head>. */
@@ -87,7 +87,7 @@
     /* The device's own typeface, the same list as RockID, so the same size looks the same in both. */
     font-family:ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size:var(--fs-md); line-height:1.5;
   }
-  .wrap{max-width:792px;margin:0 auto;padding:12px 16px calc(48px + env(safe-area-inset-bottom))}
+  .wrap{max-width:792px;margin:0 auto;padding:12px 16px env(safe-area-inset-bottom,0px)}
   h1{margin:0;line-height:1.1}
   h2{font-size:var(--fs-xl);line-height:1.3;margin:0}
   .page-title{font-size:var(--fs-2xl)}
@@ -96,21 +96,32 @@
   .gold{color:var(--gold-text)}
   .sm{font-size:var(--fs-md)}
 
-  /* The banner, shared with RockID: a full-width bar that stays pinned, with the
-     mark, name and version on the left and the page buttons on the right, held
-     to the same column as the page. The tagline sits under it, in the page. */
+  /* The banner, shared with RockID, AtomiTron and AlphaBrick (change the four
+     together): a full-width bar that stays pinned, with the mark, name, version
+     and tagline on the left and the page buttons on the right, held to the same
+     column as the page. It is 58px tall, the same as HarkenJot's and
+     DinnerCart's above their tabs, with their icon and text sizes. */
   .head{position:sticky;top:0;z-index:10;background:var(--panel);border-bottom:2px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
-  .head-bar{display:flex;align-items:center;gap:8px;max-width:792px;margin:0 auto;padding:12px 16px}
-  .head-bar h1{font-size:var(--fs-xl);flex:1 1 auto;min-width:0}
-  /* Mark, name and version: one button that reloads the app. */
-  .brand{display:flex;align-items:center;gap:8px;max-width:100%;min-height:44px;padding:0;border:0;box-shadow:none;background:none;color:var(--bone);font:inherit;font-weight:700;text-align:left;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+  .head-bar{display:flex;align-items:center;gap:8px;max-width:792px;margin:0 auto;padding:12px 16px 8px}
+  .head-bar h1{font-size:var(--fs-2xl);flex:1 1 auto;min-width:0}
+  /* Mark, name, version and tagline: one button that reloads the app. */
+  .brand{display:flex;align-items:center;gap:8px;max-width:100%;height:36px;min-height:0;padding:0;border:0;box-shadow:none;background:none;color:var(--bone);font:inherit;font-weight:700;text-align:left;white-space:nowrap;-webkit-tap-highlight-color:transparent}
   .brand:active{transform:none}
+  /* The name's capitals start level with the mark's top edge, and the tagline
+     ends just above its bottom edge. */
+  .brand-text{display:flex;flex-direction:column;height:100%;min-width:0}
   /* Name and version are one line of text, so they share a baseline (as in RockID). */
-  .brand-text{min-width:0;overflow:hidden;text-overflow:ellipsis}
-  .head-tagline{margin:0 0 16px;color:var(--dim)}
-  /* 32px, whether it holds icon.svg or the texture being made (16 cells of 2px). */
-  #logo{flex:0 0 auto;width:32px;height:32px}
-  #logo .canvas{display:block;border:0}
+  .brand-line{margin-top:-2px;line-height:20px}
+  .brand-tagline{margin:auto 0 -2px;overflow-x:clip;text-overflow:ellipsis;color:var(--ver);font-size:var(--fs-sm);font-weight:400;line-height:16px}
+  /* Measured from the letters themselves, so every device's typeface lines up. */
+  @supports (text-box:trim-both cap alphabetic){
+    .brand-line,.brand-tagline{text-box:trim-both cap alphabetic}
+    .brand-line{margin-top:0}
+    .brand-tagline{margin-bottom:2px}
+  }
+  /* 36px, whether it holds icon.svg or the texture being made (16 cells of 2px and a 2px edge). */
+  #logo{flex:0 0 auto;width:36px;height:36px}
+  #logo .canvas{display:block}
   .logo-default{display:block}
   .ver{font-size:var(--fs-xs);font-weight:400;letter-spacing:.02em;color:var(--ver)}
   .ver:empty{display:none}
@@ -142,6 +153,9 @@
   .ask .b-red,.frame .b-red{background:var(--red-solid);color:#fff;border-color:var(--ink);box-shadow:3px 3px 0 0 var(--ink)}
   .b-link{border:0;box-shadow:none;background:none;color:var(--gold-text);padding:0;min-height:44px}
   .b-link:active{transform:none}
+  /* A heading that fills in the example below it: dotted, as in DinnerCart. */
+  .b-suggest{border:0;box-shadow:none;background:none;color:inherit;padding:0;min-height:0;font-size:inherit;text-align:left;text-decoration:underline dotted;text-decoration-color:var(--dim);text-underline-offset:4px}
+  .b-suggest:active{transform:none}
   .b-quiet{background:var(--panel2);color:var(--bone);border-color:var(--ink)}
   /* Header pages: Make (the start), Library, then Settings last. Square
      corners for the Minecraft feel; the current page is gold with a bold label
@@ -155,9 +169,12 @@
   /* Settings → Gemini's buttons: equal width, Get key / Save key / Test key
      on one row and Copy link / Forget config on the next (see .gemini-row). */
   .key-actions > *{flex:1 1 30%;min-width:8.5rem;text-align:center}
-  .head-actions{display:flex;gap:2px;flex:0 0 auto;margin-left:auto}
-  /* The narrowest phones: closer together, so the version still fits. */
+  .head-actions{display:flex;gap:2px;flex:0 0 auto;margin:-4px 0 -4px auto} /* 44px buttons, centred on the 36px mark */
+  /* Phones too narrow for the tagline: the name sits alone in the middle of the mark. */
+  @media(max-width:409px){.brand-text{justify-content:center}.brand-tagline{display:none}}
+  /* The narrowest: closer together, so the version still fits; below 346px it is only in Settings, under About. */
   @media(max-width:374px){.head-bar{padding-inline:12px;gap:4px}.brand{gap:6px}.head-actions{gap:0}.ver{letter-spacing:0}}
+  @media(max-width:345px){.head-bar h1{font-size:var(--fs-xl)}.ver{display:none}}
 
   /* library */
   .lib-grid{display:grid;gap:16px;grid-template-columns:1fr}
@@ -198,12 +215,13 @@
   .advanced{margin-top:16px}
   /* Settings → Gemini, built by gemini.js (mountSettings). */
   .gemini-head{margin:0 0 8px;font-size:var(--fs-xl);line-height:1.3}
-  .gemini-block .field-label{display:block;margin:16px 0 8px;color:var(--dim)}
+  .gemini-block .field-label{display:block;margin:16px 0 6px;color:var(--dim)}
   .gemini-block input,.gemini-block select{width:100%;box-sizing:border-box}
   .gemini-block .steps{padding-left:1.4em;margin:8px 0 0}
   .gemini-block .steps li{margin:4px 0}
   .gemini-block .key-status{margin:10px 0 0;font-weight:700}
   .gemini-block > p.sm{margin:10px 0 0}
+  .gemini-block > .gemini-head + p.sm,.gemini-block > .key-status + p.sm{margin-top:8px}
   .gemini-block p:empty{display:none}
   .gemini-block .key-actions{margin-top:16px}
   .gemini-block .gemini-row{flex-wrap:nowrap}
@@ -218,25 +236,28 @@
   .advanced summary{font-weight:700}
   .gemini-block .advanced select + p{margin-top:8px}
   /* Settings: Appearance. */
-  .theme-picker{display:flex;margin:12px 0 10px}
+  .theme-picker{display:flex;margin:8px 0}
   .theme-picker button{flex:1;padding:3px 4px;box-shadow:none;background:var(--panel2);color:var(--bone);border:2px solid var(--line)}
   .theme-picker button::after{left:0;right:0}
   .theme-picker button + button{border-left:0}
   .theme-picker button:active{transform:none}
   .theme-picker button[aria-pressed="true"]{background:var(--gold);color:#0e1116;border-color:var(--ink)}
-  #geminiSettings{margin-top:20px;padding-top:20px;border-top:2px solid var(--line)}
-  #backupSettings{margin-top:24px;padding-top:20px;border-top:2px solid var(--line)}
+  #geminiSettings{margin-top:23px;padding-top:20px;border-top:2px solid var(--line)}
+  #backupSettings{margin-top:23px;padding-top:20px;border-top:2px solid var(--line)}
   .backup-block p{margin:10px 0 0}
+  .backup-block .gemini-head + p,.backup-block .dim + .dim{margin-top:8px}
   .backup-block p:empty,.backup-block [hidden]{display:none}
   .backup-block .row{margin-top:16px;align-items:stretch;flex-wrap:nowrap}
   .backup-block .row > *{flex:1 1 auto;padding:3px 8px}
   .backup-block .note{margin-top:20px}
   .backup-block .note p{margin:0}
-  /* Settings reads best narrower than the studio, which needs the room to paint. */
-  #settings{max-width:640px;margin-inline:auto}
-  #closeSettings{padding:3px 22px}
-  .about{margin-top:16px;padding-top:4px;border-top:2px solid var(--line)}
-  .about summary{cursor:pointer;padding:12px 0;font-size:var(--fs-xl);font-weight:700}
+  /* Settings reads best narrower than the studio, which needs the room to paint.
+     RockID's page has the same spacing, part by part; change the two together. */
+  #settings{max-width:640px;margin:0 auto 16px;scroll-margin-top:200px} /* opened by its address (#settings), the page stays at its top */
+  #settings > .body{padding-top:12px;padding-bottom:6px}
+  .about{margin-top:19px;border-top:2px solid var(--line)}
+  .about[open]{padding-bottom:14px}
+  .about summary{cursor:pointer;padding:14px 0;font-size:var(--fs-xl);line-height:1.3;font-weight:700}
   .err-detail{margin-top:8px}
   .err-detail summary{cursor:pointer;padding:12px 0}
   .err-detail code{white-space:pre-wrap;word-break:break-word;font-size:var(--fs-sm)}
@@ -311,9 +332,9 @@
 <body>
 <header class="head">
     <div class="head-bar">
-      <!-- The mark, name and version are one button: a tap reloads the app, so a
+      <!-- The mark, name, version and tagline are one button: a tap reloads the app, so a
            new version arrives without closing it. Make is the way back to the start. -->
-      <h1 class="brand-h"><button id="brandBtn" class="brand" type="button" title="Reload"><div id="logo"></div><span class="brand-text"><span class="brand-name">Addonaut</span> <span id="version" class="ver"></span></span></button></h1>
+      <h1 class="brand-h"><button id="brandBtn" class="brand" type="button" title="Reload"><div id="logo"></div><span class="brand-text"><span class="brand-line"><span class="brand-name">Addonaut</span> <span id="version" class="ver"></span></span><span class="brand-tagline">Explore and make Minecraft addons</span></span></button></h1>
       <nav class="head-actions" aria-label="Pages">
         <button id="makeBtn" class="nav-btn" type="button" data-page="make" aria-label="Make" title="Make"><svg class="nav-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.531 12.469 6.619 20.38a1 1 0 1 1-3-3l7.912-7.912"/><path d="M15.686 4.314A12.5 12.5 0 0 0 5.461 2.958 1 1 0 0 0 5.58 4.71a22 22 0 0 1 6.318 3.393"/><path d="M17.7 3.7a1 1 0 0 0-1.4 0l-4.6 4.6a1 1 0 0 0 0 1.4l2.6 2.6a1 1 0 0 0 1.4 0l4.6-4.6a1 1 0 0 0 0-1.4z"/><path d="M19.686 8.314a12.501 12.501 0 0 1 1.356 10.225 1 1 0 0 1-1.751-.119 22 22 0 0 0-3.393-6.319"/></svg><span class="nav-label">Make</span></button>
         <button id="libraryBtn" class="nav-btn" type="button" data-page="library" aria-label="Library" title="Library"><svg class="nav-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 4.5v15M8.5 7.5v12M12.5 6v13.5M15.8 6.6l4 13"/></svg><span class="nav-label">Library</span></button>
@@ -326,8 +347,6 @@
 <!-- Everything under the banner: with a mouse, this is what scrolls. -->
 <div id="page" tabindex="-1">
 <div class="wrap">
-
-  <p id="tagline" class="head-tagline">Describe it, check it, paint it, export a real .mcaddon for Minecraft Bedrock.</p>
 
   <div id="err" class="note err hide" style="margin-bottom:24px"></div>
 
@@ -343,10 +362,6 @@
       <!-- The Gemini section is built by gemini.js (mountSettings), the same in
            DinnerCart, RockID and Addonaut. -->
       <div id="geminiSettings"></div>
-
-      <div style="margin-top:16px">
-        <button id="closeSettings">Start</button>
-      </div>
 
       <!-- Library backup is built by backup.js (mountBackup), the same in
            DinnerCart, RockID and Addonaut. -->
@@ -411,9 +426,9 @@
 /* The Gemini client is gemini.js, shared with DinnerCart and RockID (the same
    file in each repo): the key (one for all three), the model (Flash-Lite
    unless picked under Advanced), errors, Test and setup links. */
-import * as G from "./gemini.js?v=0.20.1";
+import * as G from "./gemini.js?v=0.21.0";
 /* Settings → Library backup, shared the same way. */
-import { deviceLibrary, mountBackup, replaceStore } from "./backup.js?v=0.20.1";
+import { deviceLibrary, mountBackup, replaceStore } from "./backup.js?v=0.21.0";
 
 /* ============================================================
    1. STATE
@@ -451,7 +466,7 @@ const S = {
 
 /* Version — single source of truth, shown in the header. Bump on release, along
    with the ?v= on the two imports at the top of this script. */
-const APP_VERSION = "0.20.1";
+const APP_VERSION = "0.21.0";
 
 const activeModel = () => G.loadModel("addonaut");
 
@@ -1694,7 +1709,6 @@ function openSettings(){
   const y=scrolledTo();
   $("#settings").classList.remove("hide");
   $("#app").classList.add("hide");
-  $("#tagline").classList.add("hide");   // Settings starts with its own title
   $("#settingsBtn").classList.add("on");
   $("#settingsBtn").setAttribute("aria-expanded","true");
   syncNav();
@@ -1706,16 +1720,9 @@ function openSettings(){
 function closeSettings(){
   $("#settings").classList.add("hide");
   $("#app").classList.remove("hide");
-  $("#tagline").classList.remove("hide");
   $("#settingsBtn").classList.remove("on");
   $("#settingsBtn").setAttribute("aria-expanded","false");
   syncNav();
-}
-
-/* The gear again, or Start: the same as Back when there is a page before. */
-function leaveSettings(){
-  if(here?.from) history.back();
-  else { closeSettings(); render(); }
 }
 
 /* PAGES AND THE BACK BUTTON
@@ -1845,8 +1852,8 @@ function startOver(){
   showError(""); render();
   toTop();
 }
-$("#settingsBtn").addEventListener("click", ()=>{ settingsOpen() ? leaveSettings() : openSettings(); });
-$("#closeSettings").addEventListener("click", leaveSettings);
+/* The gear only opens Settings: pressed again there, it does nothing. */
+$("#settingsBtn").addEventListener("click", ()=>{ if(!settingsOpen()) openSettings(); });
 $("#libraryBtn").addEventListener("click", ()=>{ if(settingsOpen()) closeSettings(); openLibrary(); });
 /* Make goes back to the start. While the AI is working it only closes
    Settings: the answer that lands would otherwise reopen a step left behind. */
@@ -1864,14 +1871,24 @@ $("#brandBtn").addEventListener("click", async ()=>{
 /* ============================================================
    9. ACTIONS
    ============================================================ */
+/* id, name, hint, and an example of that kind: the description box shows it, and
+   tapping "Tell me about your add-on" fills it in. Only things the generator can
+   really build (see SPEC_PROMPT). */
 const KINDS = [
-  ["block","A block","Something you place and mine"],
-  ["item","An item","Sits in your inventory"],
-  ["food","Food","Something you can eat"],
-  ["tool","A tool or melee weapon","Swung by hand — damage, durability, potion effects"],
-  ["ranged","A ranged weapon","Fires a projectile — a gun or a bow"],
-  ["mob","A creature","Cube-shaped, walks around"],
-  ["auto","Not sure yet","Let the AI decide from your idea"]
+  ["block","A block","Something you place and mine",
+    "A glowing purple crystal block that's slippery like ice and lights up caves"],
+  ["item","An item","Sits in your inventory",
+    "A shiny silver coin with a star on it that stacks up to 64"],
+  ["food","Food","Something you can eat",
+    "A honey cupcake with pink frosting that you can eat even when you're full"],
+  ["tool","A tool or melee weapon","Swung by hand — damage, durability, potion effects",
+    "An icicle sword that slows down whatever it hits"],
+  ["ranged","A ranged weapon","Fires a projectile — a gun or a bow",
+    "A slime blaster that shoots fast green blobs in a straight line"],
+  ["mob","A creature","Cube-shaped, walks around",
+    "A friendly little pumpkin creature that wanders around slowly"],
+  ["auto","Not sure yet","Let the AI decide from your idea",
+    "Something spooky and green for exploring caves at night"]
 ];
 
 const shortDate = iso => {
@@ -2102,7 +2119,7 @@ function render(){
   const logo=$("#logo"); logo.textContent="";
   logo.append(S.frames.length
     ? grid(S.frames[S.preview % S.frames.length], S.palette, 2)
-    : el("img",{class:"logo-default", src:"icon.svg", width:32, height:32, alt:""}));
+    : el("img",{class:"logo-default", src:"icon.svg", width:36, height:36, alt:""}));
 
   if(S.stage==="library"){
     const body=el("div",{});
@@ -2124,17 +2141,18 @@ function render(){
         list.append(card);
       });
       body.append(list);
-      body.append(el("div",{class:"row",style:"margin-top:24px"},
-        btn("Make another",startOver,"b-quiet")));
     }
     app.append(panel(null,"Your library", body));
   }
 
   if(S.stage==="kind"){
-    app.append(panel("1","What would you like to make today?",
+    app.append(panel("1","What add-on would you like to make?",
       el("div",{class:"grid2"},
         KINDS.map(([id,label,hint])=>
-          el("button",{class:"choice", onclick:()=>{ S.kindHint=id; S.stage="describe"; render(); }},
+          el("button",{class:"choice", onclick:()=>{
+            if(KINDS.some(k=>k[3]===S.desc)) S.desc="";   // another kind's example, filled in before going Back
+            S.kindHint=id; S.stage="describe"; render();
+          }},
             el("b",{},label), el("span",{class:"sm dim"},hint))
         )
       )
@@ -2142,13 +2160,18 @@ function render(){
   }
 
   if(S.stage==="describe"){
-    const ta=el("textarea",{rows:4, placeholder:"A glowing purple crystal block that's slippery like ice and lights up caves…"});
+    const example=(KINDS.find(k=>k[0]===S.kindHint)||KINDS.at(-1))[3];
+    const ta=el("textarea",{rows:4, placeholder:example, "aria-label":"Describe your add-on"});
     ta.value=S.desc;
     /* A new idea, so an add-on gone Back from is no longer the one in hand. */
-    ta.addEventListener("input",e=>{ S.desc=e.target.value; S.entryId=null; go.disabled = S.desc.trim().length<4; });
-    const go=btn("Check if Bedrock can do this", runCheck, "big");
+    const changed=()=>{ S.desc=ta.value; S.entryId=null; go.disabled = S.desc.trim().length<4; };
+    ta.addEventListener("input",changed);
+    const go=btn("Build", runCheck, "big");
     go.disabled = S.desc.trim().length<4;
-    app.append(panel("2","Tell me about your add‑on",
+    /* Tapping the heading fills in the example, as "What sounds good?" does in DinnerCart. */
+    const title=el("button",{class:"b-suggest",type:"button",title:"Tap to use the example",
+      onclick:()=>{ ta.value=example; changed(); ta.focus(); }},"Tell me about your add‑on");
+    app.append(panel("2",title,
       ta,
       el("div",{class:"row",style:"margin-top:16px"}, go, btn("Back",()=>backTo("kind",()=>{S.stage="kind";render();}),"b-quiet big"))
     ));
