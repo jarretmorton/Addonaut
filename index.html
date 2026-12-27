@@ -107,6 +107,8 @@
   .head-bar h1{font-size:var(--fs-2xl);flex:1 1 auto;min-width:0}
   /* Mark, name, version and tagline: one button that reloads the app. */
   .brand{display:flex;align-items:center;gap:8px;max-width:100%;height:36px;min-height:0;padding:0;border:0;box-shadow:none;background:none;color:var(--bone);font:inherit;font-weight:700;text-align:left;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+  /* Part of the mark: its words must fit the 36px mark, so they don't grow with the browser's text size. */
+  .brand-h{--fs-2xl:24px;--fs-xl:20px;--fs-sm:12px;--fs-xs:11px}
   .brand:active{transform:none}
   /* The name's capitals start level with the mark's top edge, and the tagline
      ends just above its bottom edge. */
@@ -195,6 +197,8 @@
   textarea{resize:vertical}
   label{display:block}
   .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  /* On a phone the main action has its own row and the other two share the next. */
+  @media(max-width:519px){.save-row > *{flex:1 1 40%}.save-row > :first-child{flex-basis:100%}}
   .grid2{display:grid;gap:12px;grid-template-columns:1fr}
   @media(min-width:520px){.grid2{grid-template-columns:1fr 1fr}}
 
@@ -429,9 +433,9 @@
 /* The Gemini client is gemini.js, shared with DinnerCart and RockID (the same
    file in each repo): the key (one for all three), the model (Flash-Lite
    unless picked under Advanced), errors, Test and setup links. */
-import * as G from "./gemini.js?v=0.21.5";
+import * as G from "./gemini.js?v=0.21.6";
 /* Settings → Library backup, shared the same way. */
-import { deviceLibrary, mountBackup, replaceStore } from "./backup.js?v=0.21.5";
+import { deviceLibrary, mountBackup, replaceStore } from "./backup.js?v=0.21.6";
 
 /* ============================================================
    1. STATE
@@ -469,7 +473,7 @@ const S = {
 
 /* Version — single source of truth, shown in the header. Bump on release, along
    with the ?v= on the two imports at the top of this script. */
-const APP_VERSION = "0.21.5";
+const APP_VERSION = "0.21.6";
 
 const activeModel = () => G.loadModel("addonaut");
 
@@ -2216,7 +2220,9 @@ function render(){
     const canvasHost=el("div",{});
     function redrawCanvas(){
       canvasHost.textContent="";
-      canvasHost.append(grid(S.frames[S.frameIdx], S.palette, 20, (x,y,cell)=>{
+      /* 20px cells, or as large as fit the panel on a phone. */
+      const cellSize=Math.min(20, Math.floor((document.documentElement.clientWidth-80)/16));
+      canvasHost.append(grid(S.frames[S.frameIdx], S.palette, cellSize, (x,y,cell)=>{
         const ch = S.erasing ? "." : S.brush.toString(16);
         const row = S.frames[S.frameIdx][y];
         S.frames[S.frameIdx][y] = row.slice(0,x) + ch + row.slice(x+1);
@@ -2442,7 +2448,7 @@ function render(){
 
     /* save */
     const save=el("div",{},
-      el("div",{class:"row"},
+      el("div",{class:"row save-row"},
         btn("Save add-on", saveFile, "big"),
         btn("Re-run the AI", ()=>rerunEntry({desc:S.desc, kindHint:S.kindHint}), "b-quiet big"),
         /* frames:[] on purpose — the header mark falls back to icon.svg once
