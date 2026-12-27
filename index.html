@@ -339,7 +339,7 @@
     <div class="body">
       <h2 id="appearanceTitle">Appearance</h2>
       <div id="themePicker" class="theme-picker" role="group" aria-labelledby="appearanceTitle"></div>
-      <p class="sm dim">System follows this device’s light or dark setting.</p>
+      <p class="sm dim">System follows this device’s setting.</p>
       <!-- The Gemini section is built by gemini.js (mountSettings), the same in
            DinnerCart, RockID and Addonaut. -->
       <div id="geminiSettings"></div>
@@ -411,9 +411,9 @@
 /* The Gemini client is gemini.js, shared with DinnerCart and RockID (the same
    file in each repo): the key (one for all three), the model (Flash-Lite
    unless picked under Advanced), errors, Test and setup links. */
-import * as G from "./gemini.js?v=0.20.0";
+import * as G from "./gemini.js?v=0.20.1";
 /* Settings → Library backup, shared the same way. */
-import { deviceLibrary, mountBackup, replaceStore } from "./backup.js?v=0.20.0";
+import { deviceLibrary, mountBackup, replaceStore } from "./backup.js?v=0.20.1";
 
 /* ============================================================
    1. STATE
@@ -451,7 +451,7 @@ const S = {
 
 /* Version — single source of truth, shown in the header. Bump on release, along
    with the ?v= on the two imports at the top of this script. */
-const APP_VERSION = "0.20.0";
+const APP_VERSION = "0.20.1";
 
 const activeModel = () => G.loadModel("addonaut");
 
