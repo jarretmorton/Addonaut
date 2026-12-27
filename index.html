@@ -1218,6 +1218,8 @@ It CANNOT do: hand-sculpted 3D models (a tool or ranged weapon is extruded into 
 Player's request: "${desc}"
 ${hint && hint!=="auto" ? `They chose the kind: ${hint}` : "Pick the best kind yourself."}
 
+If the request leaves the idea to you, such as "Surprise me", invent one fun, specific add-on this generator can fully build, a different sort of thing each time, and set compatible:true. The verdict then says what you came up with and what it looks like.
+
 Reply with ONLY a JSON object, no markdown fence, no preamble:
 {
  "compatible": true or false,
@@ -1888,7 +1890,7 @@ const KINDS = [
   ["mob","A creature","Cube-shaped, walks around",
     "A friendly little pumpkin creature that wanders around slowly", "creature"],
   ["auto","Not sure yet","Let the AI decide from your idea",
-    "Something spooky and green for exploring caves at night", "add‑on"]
+    "Surprise me", "add‑on"]
 ];
 
 const shortDate = iso => {
@@ -1915,7 +1917,9 @@ async function openLibrary(){
 async function drawTexture(spec){
   const run=aiRun;
   try{
-    const art = await ask(ART_PROMPT(spec.kind, spec.name, S.desc));
+    /* "Surprise me" says nothing about looks; the plan's own words do. */
+    const looks = /^\W*surprise me\W*$/i.test(S.desc) && spec.verdict || S.desc;
+    const art = await ask(ART_PROMPT(spec.kind, spec.name, looks));
     if(run!==aiRun) return false;   // Back was pressed meanwhile
     const pal = Array.isArray(art.palette)&&art.palette.length ? art.palette.slice(0,16) : S.palette;
     let px = Array.isArray(art.pixels) ? art.pixels.slice(0,16).map(r=>String(r).slice(0,16).padEnd(16,".")) : [];
