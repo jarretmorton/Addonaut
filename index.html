@@ -433,9 +433,9 @@
 /* The Gemini client is gemini.js, shared with DinnerCart and RockID (the same
    file in each repo): the key (one for all three), the model (Flash-Lite
    unless picked under Advanced), errors, Test and setup links. */
-import * as G from "./gemini.js?v=0.21.6";
+import * as G from "./gemini.js?v=0.21.7";
 /* Settings → Library backup, shared the same way. */
-import { deviceLibrary, mountBackup, replaceStore } from "./backup.js?v=0.21.6";
+import { deviceLibrary, mountBackup, replaceStore } from "./backup.js?v=0.21.7";
 
 /* ============================================================
    1. STATE
@@ -465,7 +465,7 @@ const S = {
   saved: "",
   /* Why the texture is a placeholder, when it is one. Empty means the AI drew
      what you are looking at. */
-  artError: "",
+  artError: "", artSettings: false,   // Settings can fix it
   handle: "bl",          // which corner of a tool's picture the hand holds; see HANDLES
   fileLink: null,
   preview: 0
@@ -473,7 +473,7 @@ const S = {
 
 /* Version — single source of truth, shown in the header. Bump on release, along
    with the ?v= on the two imports at the top of this script. */
-const APP_VERSION = "0.21.6";
+const APP_VERSION = "0.21.7";
 
 const activeModel = () => G.loadModel("addonaut");
 
@@ -1193,24 +1193,19 @@ const num=(v,d)=> (typeof v==="number" && isFinite(v)) ? v : d;
    ============================================================ */
 async function ask(prompt){
   const key = G.loadKey("addonaut");
-  if(!key) throw settingsProblem("Add an API key first — the gear at the top opens Settings.");
-  try{
-    /* maxOutputTokens is a COMBINED budget for thinking and output on Gemini 3,
-       and the texture call (16 rows of 16 characters plus a palette) was once
-       truncated into unparseable JSON at 2000. gemini.js sets a high ceiling,
-       which costs nothing when it goes unused, and names an answer that ran out
-       of room rather than calling it nonsense. No thinkingConfig on purpose:
-       the knob differs between model versions, and the picker can choose any. */
-    return await G.createGemini({ apiKey:key, model:activeModel() })
-      .json(prompt, null, { temperature:1, maxOutputTokens:8192 });
-  }catch(e){
-    if(["key","region","model","no-free"].includes(e.kind)) e.settings = true;
-    throw e;
-  }
+  if(!key) throw settingsProblem("Add your Gemini API key in Settings first.");
+  /* maxOutputTokens is a COMBINED budget for thinking and output on Gemini 3,
+     and the texture call (16 rows of 16 characters plus a palette) was once
+     truncated into unparseable JSON at 2000. gemini.js sets a high ceiling,
+     which costs nothing when it goes unused, and names an answer that ran out
+     of room rather than calling it nonsense. No thinkingConfig on purpose:
+     the knob differs between model versions, and the picker can choose any. */
+  return await G.createGemini({ apiKey:key, model:activeModel() })
+    .json(prompt, null, { temperature:1, maxOutputTokens:8192 });
 }
 
-/* Marks an error the player can only fix in AI settings, so the caller can open
-   that panel for them — it is tucked behind the header gear now, not on screen. */
+/* Marks an error the player can only fix in Settings, so the message comes with an
+   Open Settings button. Gemini's own errors carry the same mark (gemini.js). */
 function settingsProblem(msg){
   const e = new Error(msg);
   e.settings = true;
@@ -1461,12 +1456,13 @@ function panel(step, title, ...kids){
 function btn(label, on, cls){
   return el("button",{class:cls||"", onclick:on}, label);
 }
-/* detail: Google's own words, folded under the message. */
-function showError(msg, detail){
+/* detail: Google's own words, folded under the message. settings: Settings can fix it. */
+function showError(msg, detail, settings){
   const e=$("#err");
   if(!msg){ e.classList.add("hide"); return; }
   e.textContent=msg; e.classList.remove("hide");
   if(detail) e.append(el("details",{class:"err-detail"}, el("summary",{},"Details"), el("code",{},detail)));
+  if(settings) e.append(el("div",{class:"row",style:"margin-top:12px"}, btn("Open Settings", openSettings)));
   e.scrollIntoView({block:"nearest"});
 }
 
@@ -1934,7 +1930,7 @@ async function drawTexture(spec){
   }catch(e){
     if(run!==aiRun) return false;
     S.frames=[fallbackFrame()]; S.handle="bl";
-    S.artError = e.message || "The drawing step failed.";
+    S.artError = e.message || "The drawing step failed."; S.artSettings = Boolean(e.settings);
     return false;
   }
 }
@@ -2002,9 +1998,8 @@ async function runCheck(){
     await startEntry();   // saved from the moment it exists, not on request
   }catch(e){
     if(run!==aiRun) return;
-    showError(e.message||"Something went wrong.", e.detail);
+    showError(e.message||"Something went wrong.", e.detail, e.settings);
     S.stage="describe";
-    if(e.settings) openSettings();   // nothing to fix on the flow itself
   }
   render();
 }
@@ -2368,7 +2363,9 @@ function render(){
       paintBody.push(el("div",{class:"note err",style:"margin-bottom:16px"},
         el("p",{style:"margin:0 0 8px"},"The AI couldn't draw this one, so here's a placeholder to paint over."),
         el("p",{class:"sm dim",style:"margin:0 0 12px"}, S.artError),
-        btn("Draw it again", redrawTexture, "b-quiet")
+        el("div",{class:"row"},
+          S.artSettings ? btn("Open Settings", openSettings) : null,
+          btn("Draw it again", redrawTexture, "b-quiet"))
       ));
     }
     app.append(panel("4","Paint it", paintBody,
